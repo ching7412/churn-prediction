@@ -27,7 +27,7 @@ Run the notebooks in order from the `notebooks/` folder:
 | 02 | `02_build_dataset.ipynb` | A | `data/features_train.parquet`, `data/features_test.parquet` |
 | 03 | `03_baseline.ipynb` | B | logistic regression with time CV → `results/logreg_cv.json` |
 | 04 | `04_gbm.ipynb` | B | Optuna tuning of LightGBM / XGBoost, model comparison → `results/best_model.json` |
-| 05 | `05_submission.ipynb` | B | retrain chosen model on all cutoffs → `submissions/submission.csv` |
+| 05 | `05_submission.ipynb` | B | retrain chosen model on all cutoffs → `submissions/submission_<model>.csv` |
 
 To reproduce the submission: **02 → 04 → 05** (04 can be skipped if `results/best_model.json` already exists).
 
