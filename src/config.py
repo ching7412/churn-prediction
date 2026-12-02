@@ -21,14 +21,27 @@ HORIZON_DAYS = 10  # predict churn in [cutoff, cutoff + 10 days)
 # Test cutoff given by the competition.
 TEST_CUTOFF = pd.Timestamp("2018-11-20")
 
-# Cutoffs inside train. The last one must leave 10 days of labels before 2018-11-20.
-TRAIN_CUTOFFS = [
+# Cutoffs inside train, every 5 days.
+# - First one leaves >= 14 days of history (longest feature window).
+# - Last one (11-10) still has a full 10-day label window before 2018-11-20.
+CUTOFFS = [
     pd.Timestamp(d)
-    for d in ["2018-10-15", "2018-10-20", "2018-10-25", "2018-10-30", "2018-11-04"]
+    for d in ["2018-10-16", "2018-10-21", "2018-10-26", "2018-10-31", "2018-11-05", "2018-11-10"]
 ]
-VALID_CUTOFF = pd.Timestamp("2018-11-10")  # time-based validation fold
+
+# Rolling time-based CV. A training cutoff c is only allowed if c + HORIZON_DAYS <= valid cutoff,
+# otherwise its label window overlaps the validation label window (the same churn event would be
+# a positive in both train and valid -> leakage).
+VALID_CUTOFFS = [pd.Timestamp(d) for d in ["2018-10-31", "2018-11-05", "2018-11-10"]]
+
+
+def folds() -> list[tuple[list[pd.Timestamp], pd.Timestamp]]:
+    """[(train_cutoffs, valid_cutoff), ...] with a >= HORIZON_DAYS gap."""
+    gap = pd.Timedelta(days=HORIZON_DAYS)
+    return [([c for c in CUTOFFS if c + gap <= v], v) for v in VALID_CUTOFFS]
 
 # Lookback windows (days) for recent-activity features.
 WINDOWS = [3, 7, 14, 21]
 
 RANDOM_STATE = 42
+RESULTS_DIR = ROOT / "results"  # small CSV/JSON outputs (committed, used in the report)
