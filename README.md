@@ -23,7 +23,7 @@ Run the notebooks in order from the `notebooks/` folder:
 
 | # | Notebook | Owner | Output |
 |---|---|---|---|
-| 01 | `01_eda.ipynb` | B | figures for the report |
+| 01 | `01_eda.ipynb` | B | figures for the report → `figures/` |
 | 02 | `02_build_dataset.ipynb` | A | `data/features_train.parquet`, `data/features_test.parquet` |
 | 03 | `03_baseline.ipynb` | B | logistic regression with time CV → `results/logreg_cv.json` |
 | 04 | `04_gbm.ipynb` | B | Optuna tuning of LightGBM / XGBoost, model comparison → `results/best_model.json` |
