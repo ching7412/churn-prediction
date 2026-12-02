@@ -9,6 +9,11 @@ Predict whether each test user visits the **Cancellation Confirmation** page in 
 pip install -r requirements.txt
 ```
 
+> **macOS note**: the pip wheel of LightGBM loads Homebrew's `libomp` while XGBoost loads the one shipped
+> with the Python environment. With two OpenMP runtimes in one process, fitting XGBoost after LightGBM can
+> hang forever (0% CPU). With Anaconda, install LightGBM from conda-forge instead:
+> `pip uninstall lightgbm && conda install -c conda-forge lightgbm`.
+
 Download `train.parquet`, `test.parquet` and `example_submission.csv` from Kaggle into `data/`
 (the data is git-ignored).
 
@@ -20,21 +25,24 @@ Run the notebooks in order from the `notebooks/` folder:
 |---|---|---|---|
 | 01 | `01_eda.ipynb` | B | figures for the report |
 | 02 | `02_build_dataset.ipynb` | A | `data/features_train.parquet`, `data/features_test.parquet` |
-| 03 | `03_baseline.ipynb` | B | logistic regression baseline, validation score |
-| 04 | `04_gbm.ipynb` | B | gradient boosting, tuning, feature importance |
-| 05 | `05_submission.ipynb` | B | `submissions/submission.csv` |
+| 03 | `03_baseline.ipynb` | B | logistic regression with time CV → `results/logreg_cv.json` |
+| 04 | `04_gbm.ipynb` | B | Optuna tuning of LightGBM / XGBoost, model comparison → `results/best_model.json` |
+| 05 | `05_submission.ipynb` | B | retrain chosen model on all cutoffs → `submissions/submission.csv` |
 
-To reproduce the submission only: **02 → 05**.
+To reproduce the submission: **02 → 04 → 05** (04 can be skipped if `results/best_model.json` already exists).
 
 ## Repository layout
 
 ```
 data/          raw parquet + generated feature tables (not committed)
 src/
-  config.py      paths, cutoffs, constants
+  config.py      paths, cutoffs, CV folds, constants
   features.py    clean_events, make_labels, build_features, build_dataset
+  models.py      model factory (logreg / lgbm / xgb), class imbalance handling
+  cv.py          rolling time-based cross-validation shared by all models
   evaluation.py  threshold tuning for balanced accuracy
 notebooks/     01–05, run in order
+results/       CV scores, tuned parameters, chosen model (committed)
 submissions/   generated CSVs (not committed)
 ```
 
@@ -45,12 +53,24 @@ submissions/   generated CSVs (not committed)
 2. **Labels**: the train and test periods overlap (both 2018-10-01 → 2018-11-20), so we create our
    own cutoffs inside train. For each cutoff, eligible users are active before it and have not
    churned yet; `y = 1` if they churn within the next 10 days.
-3. **Multiple cutoffs**: training rows are stacked over several cutoffs (`src/config.py`) to get more
-   positive examples. Validation uses the last cutoff (2018-11-10), split by time.
-4. **Features**: only events before the cutoff, mostly fixed-length windows and ratios so that
+3. **Multiple cutoffs**: rows are stacked over six cutoffs (10-16 … 11-10, every 5 days) to get more
+   positive examples.
+4. **Validation**: rolling time-based CV with 3 folds (validate on 10-31, 11-05, 11-10). A training cutoff is
+   used only if its 10-day label window ends before the validation cutoff, to avoid label leakage.
+5. **Features**: only events before the cutoff, mostly fixed-length windows and ratios so that
    features are comparable across cutoffs.
-5. **Model + threshold**: models output probabilities; the decision threshold is tuned on the
-   validation fold to maximise balanced accuracy.
+6. **Models**: logistic regression, LightGBM and XGBoost (tuned with Optuna on mean CV AUC), plus
+   probability-averaging ensembles. Selected by mean CV AUC.
+7. **Threshold**: chosen on out-of-fold predictions to maximise balanced accuracy.
+
+## Results
+
+| Version | Model | CV AUC | CV balanced accuracy | Kaggle public |
+|---|---|---|---|---|
+| v0 | logistic regression (single split) | 0.705 | 0.659 | 0.624 |
+| v1 | logreg + LightGBM + XGBoost (average) | 0.723 ± 0.010 | 0.668 ± 0.004 | – |
+
+Full comparison: `results/model_comparison.csv`.
 
 ## Feature table contract
 
