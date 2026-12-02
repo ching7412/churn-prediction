@@ -68,7 +68,8 @@ submissions/   generated CSVs (not committed)
 | Version | Model | CV AUC | CV balanced accuracy | Kaggle public |
 |---|---|---|---|---|
 | v0 | logistic regression (single split) | 0.705 | 0.659 | 0.624 |
-| v1 | logreg + LightGBM + XGBoost (average) | 0.723 ± 0.010 | 0.668 ± 0.004 | – |
+| v1 | LightGBM (Optuna) | 0.721 ± 0.010 | 0.667 ± 0.010 | 0.641 |
+| v1 | logreg + LightGBM + XGBoost (average) | 0.723 ± 0.010 | 0.668 ± 0.004 | 0.644 |
 
 Full comparison: `results/model_comparison.csv`.
 
