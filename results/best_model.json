@@ -1,0 +1,43 @@
+{
+  "label": "logreg+lgbm+xgb",
+  "members": [
+    {
+      "name": "logreg",
+      "params": null
+    },
+    {
+      "name": "lgbm",
+      "params": {
+        "n_estimators": 650,
+        "learning_rate": 0.007506872743242297,
+        "num_leaves": 12,
+        "min_child_samples": 39,
+        "subsample": 0.5596811999487186,
+        "colsample_bytree": 0.932507303614701,
+        "reg_lambda": 8.611644944350946,
+        "subsample_freq": 1
+      }
+    },
+    {
+      "name": "xgb",
+      "params": {
+        "n_estimators": 1000,
+        "learning_rate": 0.006831391597067317,
+        "max_depth": 4,
+        "min_child_weight": 59.996537043519616,
+        "subsample": 0.6183621709743887,
+        "colsample_bytree": 0.8497242215828348,
+        "reg_lambda": 2.5270094844568396,
+        "gamma": 0.3444868778839047
+      }
+    }
+  ],
+  "threshold": 0.47000000000000003,
+  "cv": {
+    "auc_mean": 0.723074411676422,
+    "auc_std": 0.009741705019193877,
+    "ba_mean": 0.6681362174421217,
+    "ba_std": 0.003819872908388721,
+    "threshold": 0.47000000000000003
+  }
+}
