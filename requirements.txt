@@ -9,3 +9,4 @@ jupyter
 ruff
 xgboost
 optuna
+shap
