@@ -25,6 +25,7 @@ Run the notebooks in order from the `notebooks/` folder:
 |---|---|---|---|
 | 01 | `01_eda.ipynb` | B | figures for the report → `figures/` |
 | 02 | `02_build_dataset.ipynb` | A | `data/features_train.parquet`, `data/features_test.parquet` |
+| 02b | `02b_feature_lab.ipynb` | A | feature ablation → which groups go into `config.FEATURE_GROUPS` |
 | 03 | `03_baseline.ipynb` | B | logistic regression with time CV → `results/logreg_cv.json` |
 | 04 | `04_gbm.ipynb` | B | Optuna tuning of LightGBM / XGBoost, model comparison → `results/best_model.json` |
 | 05 | `05_submission.ipynb` | B | retrain chosen model on all cutoffs → `submissions/submission_<version>_<model>.csv` |
@@ -70,8 +71,9 @@ submissions/   generated CSVs (not committed)
 | v0 | logistic regression (single split) | 0.705 | 0.659 | 0.624 |
 | v1 | LightGBM (Optuna) | 0.721 ± 0.010 | 0.667 ± 0.010 | 0.641 |
 | v1 | logreg + LightGBM + XGBoost (average) | 0.723 ± 0.010 | 0.668 ± 0.004 | 0.644 |
+| v2 | v1 models + plan-dynamics features (02b), retuned | 0.727 ± 0.010 | 0.670 ± 0.003 | – |
 
-Full comparison: `results/model_comparison.csv`.
+Full comparison: `results/model_comparison.csv` (v1 archived in `results/v1/`). Feature ablation: `results/feature_ablation_batch0.csv`.
 
 ## Feature table contract
 
