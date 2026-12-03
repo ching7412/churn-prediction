@@ -40,8 +40,11 @@ def folds() -> list[tuple[list[pd.Timestamp], pd.Timestamp]]:
     gap = pd.Timedelta(days=HORIZON_DAYS)
     return [([c for c in CUTOFFS if c + gap <= v], v) for v in VALID_CUTOFFS]
 
-# Lookback windows (days) for recent-activity features.
-WINDOWS = [3, 7, 14, 21]
+# Feature version: used in submission file names so new versions never overwrite old ones.
+FEATURE_VERSION = "v1"
+# Extra feature groups on top of the v0 base (see src/features.py FEATURE_FUNCTIONS).
+FEATURE_GROUPS: list[str] = []
+USE_STATIC = False  # device + region one-hot (build_user_static)
 
 RANDOM_STATE = 42
 RESULTS_DIR = ROOT / "results"  # small CSV/JSON outputs (committed, used in the report)
