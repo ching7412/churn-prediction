@@ -24,7 +24,7 @@ def time_cv(name: str, params: dict | None, data: pd.DataFrame, feature_cols: li
     oof : DataFrame of out-of-fold predictions (userId, cutoff, y, proba)
     """
     rows, oof = [], []
-    for train_cutoffs, valid_cutoff in config.folds():
+    for train_cutoffs, valid_cutoff in config.folds(sorted(data["cutoff"].unique())):
         tr = data[data["cutoff"].isin(train_cutoffs)]
         va = data[data["cutoff"] == valid_cutoff]
         model = fit_model(name, params, tr[feature_cols], tr["y"])

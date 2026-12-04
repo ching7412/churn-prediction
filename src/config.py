@@ -35,15 +35,20 @@ CUTOFFS = [
 VALID_CUTOFFS = [pd.Timestamp(d) for d in ["2018-10-31", "2018-11-05", "2018-11-10"]]
 
 
-def folds() -> list[tuple[list[pd.Timestamp], pd.Timestamp]]:
-    """[(train_cutoffs, valid_cutoff), ...] with a >= HORIZON_DAYS gap."""
+def folds(cutoffs: list[pd.Timestamp] | None = None) -> list[tuple[list[pd.Timestamp], pd.Timestamp]]:
+    """[(train_cutoffs, valid_cutoff), ...] with a >= HORIZON_DAYS gap.
+
+    cutoffs: training cutoffs available in the data (default CUTOFFS); validation cutoffs never change,
+    so scores stay comparable when the training grid changes (e.g. daily cutoffs in 02e).
+    """
+    cutoffs = CUTOFFS if cutoffs is None else cutoffs
     gap = pd.Timedelta(days=HORIZON_DAYS)
-    return [([c for c in CUTOFFS if c + gap <= v], v) for v in VALID_CUTOFFS]
+    return [([c for c in cutoffs if c + gap <= v], v) for v in VALID_CUTOFFS]
 
 # Feature version: used in submission file names so new versions never overwrite old ones.
-FEATURE_VERSION = "v3"
+FEATURE_VERSION = "v4"
 # Extra feature groups on top of the v0 base (see src/features.py FEATURE_FUNCTIONS).
-FEATURE_GROUPS: list[str] = ["level", "ratio"]  # chosen in 02b (batch 0) and 02c (batch 1)
+FEATURE_GROUPS: list[str] = ["level", "ratio", "hazard"]  # chosen in 02b, 02c, 02d
 USE_STATIC = False  # device + region one-hot (build_user_static)
 
 RANDOM_STATE = 42

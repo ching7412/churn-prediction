@@ -20,6 +20,10 @@ Feature groups
     ratio   - behaviour per song / session / day, so heavy and light users are comparable
     trend   - last 7 days vs the 7 days before, last 3 days vs the rest of the 14 days
     intent  - share of visits to pages that hint at leaving (Downgrade, Help, Error, Settings)
+- hazard (02d): the churn mechanism itself. In train, `Cancel` is only ever reached from four pages
+  (Downgrade, Settings, Roll Advert, Thumbs Down), each with a fixed transition probability that
+  depends on the plan. A user's churn risk is therefore their *rate* of visits to these pages
+  weighted by those probabilities, best estimated over their whole observed history.
 Which groups are used is set by `config.FEATURE_GROUPS` / `config.USE_STATIC`.
 """
 
@@ -288,6 +292,79 @@ def intent_features(df: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
     return out
 
 
+# --------------------------------------------------------------------------- hazard (02d)
+
+# P(next page = Cancel | page, level), estimated on train (see 02d). Pages not listed have probability 0.
+CANCEL_PROB = {
+    ("Downgrade", "paid"): 0.01439,
+    ("Settings", "free"): 0.00796, ("Settings", "paid"): 0.00674,
+    ("Roll Advert", "free"): 0.00363, ("Roll Advert", "paid"): 0.02110,
+    ("Thumbs Down", "free"): 0.00480, ("Thumbs Down", "paid"): 0.00216,
+}
+# P(next page = Cancel | level) over all events of that plan (activity-based hazard).
+CANCEL_PROB_PER_EVENT = {"free": 0.000349, "paid": 0.000213}
+HAZARD_PAGES = {"Downgrade": "downgrade", "Settings": "settings", "Roll Advert": "advert", "Thumbs Down": "thumbs_down"}
+
+
+def estimate_cancel_prob(df: pd.DataFrame) -> pd.DataFrame:
+    """P(next page = Cancel | page, level) from the event log (used in 02d to derive CANCEL_PROB)."""
+    nxt = df.groupby("userId", observed=True)["page"].shift(-1)
+    t = pd.DataFrame({"page": df["page"].astype(str), "level": df["level"].astype(str),
+                      "to_cancel": (nxt == "Cancel").to_numpy()})
+    return t.groupby(["page", "level"])["to_cancel"].agg(visits="size", p_cancel="mean").reset_index()
+
+
+def _cancel_weight(pages: pd.Series, levels: pd.Series) -> pd.Series:
+    keys = pd.Series(list(zip(pages.astype(str), levels.astype(str))), index=pages.index)
+    return keys.map(CANCEL_PROB).fillna(0.0)
+
+
+def hazard_features(df: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
+    """Churn hazard per day = sum of CANCEL_PROB over visits / days observed.
+
+    Rates (per day) instead of counts so users with different history lengths (and train vs
+    test cutoffs) are on one scale. Several estimates of the same quantity:
+      - hazard_rate_all / _30d / _14d : over all history, last 30 and last 14 days
+      - hazard_decay14  : exponentially weighted, half-life 14 days (recent visits count more)
+      - hazard_rate_current_level : past visits re-weighted as if made at the *current* plan
+        (a user who just upgraded will see Downgrade pages from now on)
+      - activity_hazard : events per day x per-event cancel probability of the current plan
+        (some pages, e.g. Settings, show no per-user preference: only activity matters)
+      - p_churn_10d     : 1 - exp(-10 * hazard_rate_all), churn probability if the rate stays
+    plus per-page visit rates and the number of days observed.
+    """
+    hist = df[df["time"] < cutoff]
+    first = hist.groupby("userId", observed=True)["time"].min()
+    span = ((cutoff - first) / DAY).clip(lower=1)
+    current_level = hist.drop_duplicates("userId", keep="last").set_index("userId")["level"].astype(str)
+
+    risky = hist[hist["page"].isin(list(HAZARD_PAGES))]
+    uid, page = risky["userId"], risky["page"].astype(str)
+    w = _cancel_weight(risky["page"], risky["level"])
+    age = (cutoff - risky["time"]) / DAY
+
+    def per_user(values):
+        return values.groupby(uid, observed=True).sum().reindex(first.index, fill_value=0)
+
+    out = pd.DataFrame(index=first.index)
+    out["hazard_rate_all"] = per_user(w) / span
+    for d in (30, WINDOW_DAYS):
+        out[f"hazard_rate_{d}d"] = per_user(w.where(age <= d, 0.0)) / span.clip(upper=d)
+    half_life = np.log(2) / 14
+    norm = (1 - np.exp(-half_life * span)) / half_life
+    out["hazard_decay14"] = per_user(w * np.exp(-half_life * age)) / norm
+    w_now = _cancel_weight(risky["page"], uid.map(current_level))
+    out["hazard_rate_current_level"] = per_user(w_now) / span
+    events_per_day = hist.groupby("userId", observed=True).size() / span
+    out["events_per_day_all"] = events_per_day
+    out["activity_hazard"] = events_per_day * current_level.map(CANCEL_PROB_PER_EVENT)
+    out["p_churn_10d"] = 1 - np.exp(-HORIZON_DAYS * out["hazard_rate_all"])
+    for p, name in HAZARD_PAGES.items():
+        out[f"{name}_per_day_all"] = per_user((page == p).astype(float)) / span
+    out["days_observed"] = span.clip(upper=50)
+    return out
+
+
 FEATURE_FUNCTIONS = {
     "listening": listening_features,
     "session": session_features,
@@ -296,6 +373,7 @@ FEATURE_FUNCTIONS = {
     "ratio": ratio_features,
     "trend": trend_features,
     "intent": intent_features,
+    "hazard": hazard_features,
 }
 
 # US Census divisions: 50 states + DC -> 9 regions (low cardinality, avoids overfitting rare states)
