@@ -1,0 +1,5 @@
+features,model,n_features,auc_mean,ba_mean,auc_fold1,auc_fold2,auc_fold3,d_auc_mean,d_ba_mean,d_auc_fold1,d_auc_fold2,d_auc_fold3,folds_improved
+baseline,lgbm,31,0.73193,0.67233,0.72199,0.74532,0.72848,0.0,0.0,0.0,0.0,0.0,0
+baseline,logreg,31,0.71864,0.66277,0.72027,0.72743,0.70823,0.0,0.0,0.0,0.0,0.0,0
++ hazard,lgbm,44,0.75239,0.68635,0.74376,0.76118,0.75222,0.02046,0.01402,0.02177,0.01587,0.02374,3
++ hazard,logreg,44,0.74606,0.68194,0.74409,0.75164,0.74246,0.02742,0.01916,0.02381,0.02421,0.03423,3

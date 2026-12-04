@@ -28,6 +28,8 @@ previous version's table from 02):
 | 02 | `02_build_dataset.ipynb` | A | `data/features_train.parquet`, `data/features_test.parquet` |
 | 02b | `02b_feature_lab.ipynb` | A | batch 0 feature ablation (unused raw columns) → `config.FEATURE_GROUPS` |
 | 02c | `02c_feature_lab_batch1.ipynb` | A | batch 1 feature ablation (ratio / trend / intent) → `config.FEATURE_GROUPS` |
+| 02d | `02d_feature_lab_hazard.ipynb` | A | churn mechanism (which pages lead to Cancel) → hazard features |
+| 02e | `02e_cutoff_density.ipynb` | A | training cutoffs every 5 days vs every 2 days vs daily |
 | 03 | `03_baseline.ipynb` | B | logistic regression with time CV → `results/logreg_cv.json` |
 | 04 | `04_gbm.ipynb` | B | Optuna tuning of LightGBM / XGBoost, model comparison → `results/best_model.json` |
 | 05 | `05_submission.ipynb` | B | retrain LightGBM on all cutoffs → `submissions/submission_<version>_<model>.csv` |
@@ -78,8 +80,9 @@ submissions/   generated CSVs (not committed)
 | v2 | logreg + LightGBM + XGBoost, + plan-dynamics features (02b) | 0.727 ± 0.010 | 0.670 ± 0.003 | 0.642 |
 | v2 | LightGBM, + plan-dynamics features (02b) | 0.725 ± 0.010 | 0.671 ± 0.007 | 0.647 |
 | v3 | LightGBM, + ratio features (02c), retuned | 0.732 ± 0.012 | 0.672 ± 0.007 | 0.650 |
+| v4 | LightGBM, + churn-hazard features (02d), retuned | 0.754 ± 0.010 | 0.690 ± 0.005 | 0.669 |
 
-Full comparison: `results/model_comparison.csv` (older versions archived in `results/v1/`, `results/v2/`). Feature ablations: `results/feature_ablation_batch0.csv`,
+Full comparison: `results/model_comparison.csv` (older versions archived in `results/v1/` … `results/v3/`). Feature ablations: `results/feature_ablation_batch0.csv`,
 `results/feature_ablation_batch1.csv`.
 
 ## Feature table contract

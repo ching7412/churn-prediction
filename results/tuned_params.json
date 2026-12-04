@@ -1,22 +1,22 @@
 {
   "lgbm": {
-    "n_estimators": 950,
-    "learning_rate": 0.005775936922266252,
-    "num_leaves": 10,
-    "min_child_samples": 47,
-    "subsample": 0.5625401490703478,
-    "colsample_bytree": 0.4771635652709923,
-    "reg_lambda": 7.596359163899896,
+    "n_estimators": 600,
+    "learning_rate": 0.008224551206017823,
+    "num_leaves": 21,
+    "min_child_samples": 45,
+    "subsample": 0.5697753588889076,
+    "colsample_bytree": 0.8101341144897276,
+    "reg_lambda": 0.8262128452775224,
     "subsample_freq": 1
   },
   "xgb": {
-    "n_estimators": 1000,
-    "learning_rate": 0.007576272430948711,
+    "n_estimators": 700,
+    "learning_rate": 0.011238130612853576,
     "max_depth": 3,
-    "min_child_weight": 16.0317069883081,
-    "subsample": 0.5348293393974254,
-    "colsample_bytree": 0.9930065384410623,
-    "reg_lambda": 0.21724406024878465,
-    "gamma": 1.3157303461702934
+    "min_child_weight": 20.995247993105565,
+    "subsample": 0.5332747849457188,
+    "colsample_bytree": 0.9819105354267211,
+    "reg_lambda": 0.3557051274198321,
+    "gamma": 0.6013144801168366
   }
 }
