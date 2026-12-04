@@ -71,7 +71,7 @@ submissions/   generated CSVs (not committed)
 | v0 | logistic regression (single split) | 0.705 | 0.659 | 0.624 |
 | v1 | LightGBM (Optuna) | 0.721 ± 0.010 | 0.667 ± 0.010 | 0.641 |
 | v1 | logreg + LightGBM + XGBoost (average) | 0.723 ± 0.010 | 0.668 ± 0.004 | 0.644 |
-| v2 | v1 models + plan-dynamics features (02b), retuned | 0.727 ± 0.010 | 0.670 ± 0.003 | – |
+| v2 | v1 models + plan-dynamics features (02b), retuned | 0.727 ± 0.010 | 0.670 ± 0.003 | 0.642 |
 
 Full comparison: `results/model_comparison.csv` (v1 archived in `results/v1/`). Feature ablation: `results/feature_ablation_batch0.csv`.
 
