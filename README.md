@@ -77,7 +77,7 @@ submissions/   generated CSVs (not committed)
 | v1 | logreg + LightGBM + XGBoost (average) | 0.723 ± 0.010 | 0.668 ± 0.004 | 0.644 |
 | v2 | logreg + LightGBM + XGBoost, + plan-dynamics features (02b) | 0.727 ± 0.010 | 0.670 ± 0.003 | 0.642 |
 | v2 | LightGBM, + plan-dynamics features (02b) | 0.725 ± 0.010 | 0.671 ± 0.007 | 0.647 |
-| v3 | LightGBM, + ratio features (02c), retuned | 0.732 ± 0.012 | 0.672 ± 0.007 | – |
+| v3 | LightGBM, + ratio features (02c), retuned | 0.732 ± 0.012 | 0.672 ± 0.007 | 0.650 |
 
 Full comparison: `results/model_comparison.csv` (older versions archived in `results/v1/`, `results/v2/`). Feature ablations: `results/feature_ablation_batch0.csv`,
 `results/feature_ablation_batch1.csv`.
