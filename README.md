@@ -29,7 +29,7 @@ previous version's table from 02):
 | 02b | `02b_feature_lab.ipynb` | A | batch 0 feature ablation (unused raw columns) → `config.FEATURE_GROUPS` |
 | 02c | `02c_feature_lab_batch1.ipynb` | A | batch 1 feature ablation (ratio / trend / intent) → `config.FEATURE_GROUPS` |
 | 02d | `02d_feature_lab_hazard.ipynb` | A | churn mechanism (which pages lead to Cancel) → hazard features |
-| 02e | `02e_cutoff_density.ipynb` | A | training cutoffs every 5 days vs every 2 days vs daily |
+| 02e | `02e_cutoff_density.ipynb` | A | training cutoffs every 5 days vs daily (CV + Kaggle) → `config.CUTOFFS` |
 | 03 | `03_baseline.ipynb` | B | logistic regression with time CV → `results/logreg_cv.json` |
 | 04 | `04_gbm.ipynb` | B | Optuna tuning of LightGBM / XGBoost, model comparison → `results/best_model.json` |
 | 05 | `05_submission.ipynb` | B | retrain LightGBM on all cutoffs → `submissions/submission_<version>_<model>.csv` |
@@ -59,15 +59,16 @@ submissions/   generated CSVs (not committed)
 2. **Labels**: the train and test periods overlap (both 2018-10-01 → 2018-11-20), so we create our
    own cutoffs inside train. For each cutoff, eligible users are active before it and have not
    churned yet; `y = 1` if they churn within the next 10 days.
-3. **Multiple cutoffs**: rows are stacked over six cutoffs (10-16 … 11-10, every 5 days) to get more
-   positive examples.
+3. **Multiple cutoffs**: rows are stacked over one cutoff per day from 10-16 to 11-10 (26 cutoffs; every 5 days up to v4)
+   to get more positive examples.
 4. **Validation**: rolling time-based CV with 3 folds (validate on 10-31, 11-05, 11-10). A training cutoff is
    used only if its 10-day label window ends before the validation cutoff, to avoid label leakage.
 5. **Features**: only events before the cutoff, mostly fixed-length windows and ratios so that
    features are comparable across cutoffs.
 6. **Models**: logistic regression, LightGBM and XGBoost (tuned with Optuna on mean CV AUC), plus
    probability-averaging ensembles, compared in 04. LightGBM and the ensembles score within noise on CV; the submission
-   uses **LightGBM alone** (higher on Kaggle, simpler, and the model explained with SHAP).
+   uses **LightGBM alone** (higher on Kaggle, simpler, and the model explained with SHAP). Class weights: square root of
+   n_stay / n_churn (`config.CLASS_WEIGHT`); probabilities are reported on the balanced scale so thresholds stay near 0.5.
 7. **Threshold**: chosen on out-of-fold predictions to maximise balanced accuracy.
 
 ## Results
@@ -81,9 +82,13 @@ submissions/   generated CSVs (not committed)
 | v2 | LightGBM, + plan-dynamics features (02b) | 0.725 ± 0.010 | 0.671 ± 0.007 | 0.647 |
 | v3 | LightGBM, + ratio features (02c), retuned | 0.732 ± 0.012 | 0.672 ± 0.007 | 0.650 |
 | v4 | LightGBM, + churn-hazard features (02d), retuned | 0.754 ± 0.010 | 0.690 ± 0.005 | 0.669 |
+| v6 | LightGBM, v4 features, **daily cutoffs** (02e) + √ class weights | 0.751 ± 0.009 | 0.688 ± 0.010 | 0.679 |
 
-Full comparison: `results/model_comparison.csv` (older versions archived in `results/v1/` … `results/v3/`). Feature ablations: `results/feature_ablation_batch0.csv`,
+Full comparison: `results/model_comparison.csv` (older versions archived in `results/v1/` … `results/v6/`). Feature ablations: `results/feature_ablation_batch0.csv`,
 `results/feature_ablation_batch1.csv`.
+
+**Current pipeline: v6 LightGBM** (`submission_v6_lgbm.csv`, Kaggle 0.679); the code in this repository reproduces it byte for byte.
+The CV of v6 is not higher than v4 — the daily grid helps on the test set only (see 02e §5).
 
 ## Feature table contract
 

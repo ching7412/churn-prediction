@@ -9,6 +9,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from xgboost import XGBClassifier
 
+from src import config
 from src.config import RANDOM_STATE
 
 MODEL_NAMES = ["logreg", "lgbm", "xgb"]
@@ -63,9 +64,42 @@ def make_model(name: str, params: dict | None = None):
     raise ValueError(f"unknown model {name!r}")
 
 
+def positive_weight(y: pd.Series) -> float:
+    """Weight of a churner relative to a non-churner for the tree models (config.CLASS_WEIGHT)."""
+    ratio = (y == 0).sum() / max((y == 1).sum(), 1)
+    return float(np.sqrt(ratio)) if config.CLASS_WEIGHT == "sqrt" else float(ratio)
+
+
 def fit_model(name: str, params: dict | None, X: pd.DataFrame, y: pd.Series):
     model = make_model(name, params)
     if name == "xgb":
-        model.set_params(scale_pos_weight=(y == 0).sum() / max((y == 1).sum(), 1))
+        model.set_params(scale_pos_weight=positive_weight(y))
+    if name == "lgbm" and config.CLASS_WEIGHT != "balanced":
+        model.set_params(class_weight={0: 1.0, 1: positive_weight(y)})
     model.fit(X, y)
+    if name in ("lgbm", "xgb"):
+        ratio = (y == 0).sum() / max((y == 1).sum(), 1)
+        _to_balanced_scale(model, ratio / positive_weight(y))
     return model
+
+
+def _to_balanced_scale(model, factor: float) -> None:
+    """Report probabilities on the scale of a 50/50 class balance, whatever the class weights.
+
+    With weights w the model sees churners at odds (n_churn * w) / n_stay; multiplying its odds by
+    n_stay / (n_churn * w) gives the odds under balanced weights. All models then have thresholds near 0.5 and
+    their probabilities can be averaged. Only `predict_proba` of this instance is replaced, so the object stays
+    an LGBMClassifier / XGBClassifier (SHAP, booster_ and feature importances are unchanged). factor = 1 for
+    "balanced" weights, i.e. no change.
+    """
+    if factor == 1:
+        return
+    raw = model.predict_proba
+
+    def predict_proba(X, *args, **kwargs):
+        p = raw(X, *args, **kwargs)[:, 1]
+        odds = p / np.clip(1 - p, 1e-12, None) * factor
+        q = odds / (1 + odds)
+        return np.column_stack([1 - q, q])
+
+    model.predict_proba = predict_proba
