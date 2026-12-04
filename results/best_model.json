@@ -8,36 +8,36 @@
     {
       "name": "lgbm",
       "params": {
-        "n_estimators": 750,
-        "learning_rate": 0.00769109358713668,
-        "num_leaves": 11,
-        "min_child_samples": 53,
-        "subsample": 0.5708587659604931,
-        "colsample_bytree": 0.9968811567621502,
-        "reg_lambda": 3.4949620235040593,
+        "n_estimators": 950,
+        "learning_rate": 0.005775936922266252,
+        "num_leaves": 10,
+        "min_child_samples": 47,
+        "subsample": 0.5625401490703478,
+        "colsample_bytree": 0.4771635652709923,
+        "reg_lambda": 7.596359163899896,
         "subsample_freq": 1
       }
     },
     {
       "name": "xgb",
       "params": {
-        "n_estimators": 950,
-        "learning_rate": 0.007325656474416537,
-        "max_depth": 4,
-        "min_child_weight": 86.83471909733305,
-        "subsample": 0.5573016632891907,
-        "colsample_bytree": 0.9250526604591122,
-        "reg_lambda": 2.113732622924703,
-        "gamma": 4.650934706702608
+        "n_estimators": 1000,
+        "learning_rate": 0.007576272430948711,
+        "max_depth": 3,
+        "min_child_weight": 16.0317069883081,
+        "subsample": 0.5348293393974254,
+        "colsample_bytree": 0.9930065384410623,
+        "reg_lambda": 0.21724406024878465,
+        "gamma": 1.3157303461702934
       }
     }
   ],
-  "threshold": 0.47000000000000003,
+  "threshold": 0.44,
   "cv": {
-    "auc_mean": 0.7265663203689249,
-    "auc_std": 0.009920116710935345,
-    "ba_mean": 0.6701791230992168,
-    "ba_std": 0.0025038254223603176,
-    "threshold": 0.47000000000000003
+    "auc_mean": 0.7323247325541983,
+    "auc_std": 0.010678042285102699,
+    "ba_mean": 0.6718313582437633,
+    "ba_std": 0.007970955097952044,
+    "threshold": 0.44
   }
 }

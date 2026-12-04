@@ -1,0 +1,7 @@
+features,model,n_features,auc_mean,ba_mean,auc_fold1,auc_fold2,auc_fold3
+v2 (23 features),lgbm,23,0.72538,0.67122,0.71951,0.73731,0.71931
+v2 (23 features),logreg,23,0.71437,0.65881,0.71424,0.72384,0.70502
+v2 + kept: ratio,lgbm,31,0.73193,0.6744,0.72133,0.74603,0.72843
+v2 + kept: ratio,logreg,31,0.71864,0.66277,0.72027,0.72743,0.70823
+v2 + all batch 1,lgbm,41,0.73061,0.67373,0.71941,0.74353,0.7289
+v2 + all batch 1,logreg,41,0.71836,0.66173,0.71837,0.72751,0.7092

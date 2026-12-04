@@ -19,16 +19,18 @@ Download `train.parquet`, `test.parquet` and `example_submission.csv` from Kaggl
 
 ## How to run
 
-Run the notebooks in order from the `notebooks/` folder:
+Run the notebooks in order from the `notebooks/` folder (02b and 02c only when changing features; they expect the
+previous version's table from 02):
 
 | # | Notebook | Owner | Output |
 |---|---|---|---|
 | 01 | `01_eda.ipynb` | B | figures for the report → `figures/` |
 | 02 | `02_build_dataset.ipynb` | A | `data/features_train.parquet`, `data/features_test.parquet` |
-| 02b | `02b_feature_lab.ipynb` | A | feature ablation → which groups go into `config.FEATURE_GROUPS` |
+| 02b | `02b_feature_lab.ipynb` | A | batch 0 feature ablation (unused raw columns) → `config.FEATURE_GROUPS` |
+| 02c | `02c_feature_lab_batch1.ipynb` | A | batch 1 feature ablation (ratio / trend / intent) → `config.FEATURE_GROUPS` |
 | 03 | `03_baseline.ipynb` | B | logistic regression with time CV → `results/logreg_cv.json` |
 | 04 | `04_gbm.ipynb` | B | Optuna tuning of LightGBM / XGBoost, model comparison → `results/best_model.json` |
-| 05 | `05_submission.ipynb` | B | retrain chosen model on all cutoffs → `submissions/submission_<version>_<model>.csv` |
+| 05 | `05_submission.ipynb` | B | retrain LightGBM on all cutoffs → `submissions/submission_<version>_<model>.csv` |
 
 To reproduce the submission: **02 → 04 → 05** (04 can be skipped if `results/best_model.json` already exists).
 
@@ -38,7 +40,8 @@ To reproduce the submission: **02 → 04 → 05** (04 can be skipped if `results
 data/          raw parquet + generated feature tables (not committed)
 src/
   config.py      paths, cutoffs, CV folds, constants
-  features.py    clean_events, make_labels, build_features, build_dataset
+  features.py    clean_events, make_labels, feature groups, build_features, build_dataset
+  feature_lab.py ablation helpers for 02b / 02c
   models.py      model factory (logreg / lgbm / xgb), class imbalance handling
   cv.py          rolling time-based cross-validation shared by all models
   evaluation.py  threshold tuning for balanced accuracy
@@ -61,7 +64,8 @@ submissions/   generated CSVs (not committed)
 5. **Features**: only events before the cutoff, mostly fixed-length windows and ratios so that
    features are comparable across cutoffs.
 6. **Models**: logistic regression, LightGBM and XGBoost (tuned with Optuna on mean CV AUC), plus
-   probability-averaging ensembles. Selected by mean CV AUC.
+   probability-averaging ensembles, compared in 04. LightGBM and the ensembles score within noise on CV; the submission
+   uses **LightGBM alone** (higher on Kaggle, simpler, and the model explained with SHAP).
 7. **Threshold**: chosen on out-of-fold predictions to maximise balanced accuracy.
 
 ## Results
@@ -71,9 +75,12 @@ submissions/   generated CSVs (not committed)
 | v0 | logistic regression (single split) | 0.705 | 0.659 | 0.624 |
 | v1 | LightGBM (Optuna) | 0.721 ± 0.010 | 0.667 ± 0.010 | 0.641 |
 | v1 | logreg + LightGBM + XGBoost (average) | 0.723 ± 0.010 | 0.668 ± 0.004 | 0.644 |
-| v2 | v1 models + plan-dynamics features (02b), retuned | 0.727 ± 0.010 | 0.670 ± 0.003 | 0.642 |
+| v2 | logreg + LightGBM + XGBoost, + plan-dynamics features (02b) | 0.727 ± 0.010 | 0.670 ± 0.003 | 0.642 |
+| v2 | LightGBM, + plan-dynamics features (02b) | 0.725 ± 0.010 | 0.671 ± 0.007 | 0.647 |
+| v3 | LightGBM, + ratio features (02c), retuned | 0.732 ± 0.012 | 0.672 ± 0.007 | – |
 
-Full comparison: `results/model_comparison.csv` (v1 archived in `results/v1/`). Feature ablation: `results/feature_ablation_batch0.csv`.
+Full comparison: `results/model_comparison.csv` (older versions archived in `results/v1/`, `results/v2/`). Feature ablations: `results/feature_ablation_batch0.csv`,
+`results/feature_ablation_batch1.csv`.
 
 ## Feature table contract
 

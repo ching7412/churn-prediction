@@ -16,6 +16,10 @@ Feature groups
     diversity  - distinct artists / songs, share of repeated songs
     level      - plan dynamics: paid share, changes, upgrades, downgrades
   plus per-user static attributes (`build_user_static`): device and US region.
+- batch 1 (new features built from the same events):
+    ratio   - behaviour per song / session / day, so heavy and light users are comparable
+    trend   - last 7 days vs the 7 days before, last 3 days vs the rest of the 14 days
+    intent  - share of visits to pages that hint at leaving (Downgrade, Help, Error, Settings)
 Which groups are used is set by `config.FEATURE_GROUPS` / `config.USE_STATIC`.
 """
 
@@ -192,11 +196,106 @@ def level_features(df: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
     return out
 
 
+# --------------------------------------------------------------------------- batch 1
+
+
+def _page_counts(win: pd.DataFrame) -> pd.DataFrame:
+    """events per user x page (all pages present as columns)."""
+    return pd.crosstab(win["userId"], win["page"]).reindex(columns=win["page"].cat.categories, fill_value=0)
+
+
+def ratio_features(df: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
+    """Behaviour normalised by activity (last 14 days).
+
+    Counts like thumbs_down_14d grow with activity, so a heavy user looks "risky" just for
+    being active. Ratios compare users with different activity levels on one scale.
+    """
+    win = _window(df, cutoff)
+    pc = _page_counts(win)
+    g = win.groupby("userId", observed=True)
+    sessions = g["sessionId"].nunique()
+    days = win["time"].dt.normalize().groupby(win["userId"], observed=True).nunique()
+    songs = pc["NextSong"]
+    up, down = pc["Thumbs Up"], pc["Thumbs Down"]
+    return pd.DataFrame({
+        "thumbs_down_per_song_14d": down / (songs + 1),
+        "thumbs_up_per_song_14d": up / (songs + 1),
+        "thumbs_up_share_14d": (up + 1) / (up + down + 2),  # Laplace smoothing: no thumbs -> 0.5
+        "adverts_per_song_14d": pc["Roll Advert"] / (songs + 1),
+        "playlist_per_song_14d": pc["Add to Playlist"] / (songs + 1),
+        "friends_per_song_14d": pc["Add Friend"] / (songs + 1),
+        "songs_per_session_14d": songs / sessions,
+        "songs_per_active_day_14d": songs / days,
+    })
+
+
+def trend_features(df: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
+    """Is activity going down? Compares recent windows with earlier ones (all within 14 days).
+
+    log ratios: log1p(recent) - log1p(earlier); < 0 means less activity recently.
+    """
+    win = _window(df, cutoff)
+    recent7 = win["time"] >= cutoff - pd.Timedelta(days=7)
+    recent3 = win["time"] >= cutoff - pd.Timedelta(days=3)
+    is_song = win["page"] == "NextSong"
+    day = win["time"].dt.normalize()
+    u = win["userId"]
+
+    def count(mask):
+        return mask.groupby(u, observed=True).sum()
+
+    def ndays(mask):
+        return day[mask].groupby(u[mask], observed=True).nunique()
+
+    out = pd.DataFrame(index=u.unique())
+    out["songs_trend_7d"] = np.log1p(count(is_song & recent7)) - np.log1p(count(is_song & ~recent7))
+    out["events_trend_7d"] = np.log1p(count(recent7)) - np.log1p(count(~recent7))
+    out["active_days_trend_7d"] = ndays(recent7).reindex(out.index, fill_value=0) - ndays(~recent7).reindex(out.index, fill_value=0)
+    # last 3 days per day vs the 11 days before per day
+    out["events_trend_3d"] = np.log1p(count(recent3) / 3) - np.log1p(count(~recent3) / 11)
+    return out.fillna(0)
+
+
+INTENT_PAGES = {
+    "downgrade": ["Downgrade"],
+    "help": ["Help"],
+    "error": ["Error"],
+    "settings": ["Settings", "Save Settings"],
+    "upgrade": ["Upgrade"],
+}
+INTENT_CAP = 30
+
+
+def intent_features(df: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
+    """Visits to pages that may signal dissatisfaction or plans to leave.
+
+    Shares of all events (last 14 days), so they do not just measure activity, plus days
+    since the last Downgrade page visit (capped; never visited -> cap).
+    """
+    win = _window(df, cutoff)
+    pc = _page_counts(win)
+    total = pc.sum(axis=1)
+    out = pd.DataFrame(index=pc.index)
+    for name, pages in INTENT_PAGES.items():
+        out[f"{name}_page_share_14d"] = pc[pages].sum(axis=1) / total
+
+    hist = df[(df["time"] < cutoff) & (df["page"] == "Downgrade")]
+    last = hist.groupby("userId", observed=True)["time"].max()
+    users = df.loc[df["time"] < cutoff, "userId"].unique()
+    out = out.reindex(users).fillna(0)
+    since = ((cutoff - last) / DAY).reindex(out.index)
+    out["days_since_downgrade_page"] = since.fillna(INTENT_CAP).clip(upper=INTENT_CAP)
+    return out
+
+
 FEATURE_FUNCTIONS = {
     "listening": listening_features,
     "session": session_features,
     "diversity": diversity_features,
     "level": level_features,
+    "ratio": ratio_features,
+    "trend": trend_features,
+    "intent": intent_features,
 }
 
 # US Census divisions: 50 states + DC -> 9 regions (low cardinality, avoids overfitting rare states)
