@@ -10,3 +10,4 @@ ruff
 xgboost
 optuna
 shap
+catboost  # only for the model experiments in 04b
