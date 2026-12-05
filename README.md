@@ -32,7 +32,9 @@ previous version's table from 02):
 | 02e | `02e_cutoff_density.ipynb` | A | training cutoffs every 5 days vs daily (CV + Kaggle) → `config.CUTOFFS` |
 | 03 | `03_baseline.ipynb` | B | logistic regression with time CV → `results/logreg_cv.json` |
 | 04 | `04_gbm.ipynb` | B | Optuna tuning of LightGBM / XGBoost, model comparison → `results/best_model.json` |
+| 04b | `04b_new_models.ipynb` | B | Random Forest, Extra Trees, CatBoost, HistGradientBoosting, AdaBoost + ensembles (run on v4) |
 | 05 | `05_submission.ipynb` | B | retrain LightGBM on all cutoffs → `submissions/submission_<version>_<model>.csv` |
+| 05b | `05b_submission_rf.ipynb` | B | Random Forest submission from 04b |
 
 To reproduce the submission: **02 → 04 → 05** (04 can be skipped if `results/best_model.json` already exists).
 
@@ -83,6 +85,9 @@ submissions/   generated CSVs (not committed)
 | v3 | LightGBM, + ratio features (02c), retuned | 0.732 ± 0.012 | 0.672 ± 0.007 | 0.650 |
 | v4 | LightGBM, + churn-hazard features (02d), retuned | 0.754 ± 0.010 | 0.690 ± 0.005 | 0.669 |
 | v6 | LightGBM, v4 features, **daily cutoffs** (02e) + √ class weights | 0.751 ± 0.009 | 0.688 ± 0.010 | 0.679 |
+
+Other models (04b, v4 setup): HistGradientBoosting tuned for balanced accuracy 0.673, LightGBM + logistic regression
+weighted 0.672, Random Forest 0.666, Extra Trees 0.662, CatBoost 0.660 (Kaggle public) — none above LightGBM v6.
 
 Full comparison: `results/model_comparison.csv` (older versions archived in `results/v1/` … `results/v6/`). Feature ablations: `results/feature_ablation_batch0.csv`,
 `results/feature_ablation_batch1.csv`.

@@ -4,6 +4,12 @@ import numpy as np
 import pandas as pd
 from lightgbm import LGBMClassifier
 from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.ensemble import (
+    AdaBoostClassifier,
+    ExtraTreesClassifier,
+    HistGradientBoostingClassifier,
+    RandomForestClassifier,
+)
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -12,7 +18,9 @@ from xgboost import XGBClassifier
 from src import config
 from src.config import RANDOM_STATE
 
-MODEL_NAMES = ["logreg", "lgbm", "xgb"]
+MODEL_NAMES = ["logreg", "lgbm", "xgb", "rf", "et", "catboost", "hgb", "ada"]
+# rf / et / catboost / hgb / ada were added for the model experiments in 04b. They use balanced class weights;
+# only lgbm / xgb follow config.CLASS_WEIGHT.
 
 
 class LogCounts(BaseEstimator, TransformerMixin):
@@ -61,6 +69,19 @@ def make_model(name: str, params: dict | None = None):
             n_jobs=-1,
             **params,
         )
+    if name == "rf":
+        return RandomForestClassifier(class_weight="balanced", random_state=RANDOM_STATE, n_jobs=-1, **params)
+    if name == "et":
+        return ExtraTreesClassifier(class_weight="balanced", random_state=RANDOM_STATE, n_jobs=-1, **params)
+    if name == "catboost":
+        from catboost import CatBoostClassifier  # imported here: only needed for 04b (pip install catboost)
+
+        return CatBoostClassifier(auto_class_weights="Balanced", random_seed=RANDOM_STATE, verbose=False,
+                                  allow_writing_files=False, **params)
+    if name == "hgb":
+        return HistGradientBoostingClassifier(class_weight="balanced", random_state=RANDOM_STATE, **params)
+    if name == "ada":
+        return AdaBoostClassifier(random_state=RANDOM_STATE, **params)
     raise ValueError(f"unknown model {name!r}")
 
 
@@ -76,6 +97,11 @@ def fit_model(name: str, params: dict | None, X: pd.DataFrame, y: pd.Series):
         model.set_params(scale_pos_weight=positive_weight(y))
     if name == "lgbm" and config.CLASS_WEIGHT != "balanced":
         model.set_params(class_weight={0: 1.0, 1: positive_weight(y)})
+    if name == "ada":  # AdaBoost has no class_weight: balanced sample weights instead
+        n_pos = max((y == 1).sum(), 1)
+        weights = np.where(y == 1, len(y) / (2 * n_pos), len(y) / (2 * max((y == 0).sum(), 1)))
+        model.fit(X, y, sample_weight=weights)
+        return model
     model.fit(X, y)
     if name in ("lgbm", "xgb"):
         ratio = (y == 0).sum() / max((y == 1).sum(), 1)
