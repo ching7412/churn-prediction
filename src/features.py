@@ -20,6 +20,9 @@ Feature groups
     ratio   - behaviour per song / session / day, so heavy and light users are comparable
     trend   - last 7 days vs the 7 days before, last 3 days vs the rest of the 14 days
     intent  - share of visits to pages that hint at leaving (Downgrade, Help, Error, Settings)
+- shrink (02f): the hazard rates of 02d pulled towards the population mean when a user has little history
+  (empirical-Bayes shrinkage), so that a few risky visits in a short history are not over-trusted.
+- return (02f, not kept): will the user come back in the next 10 days (active-day share, gaps, overdue ratio).
 - hazard (02d): the churn mechanism itself. In train, `Cancel` is only ever reached from four pages
   (Downgrade, Settings, Roll Advert, Thumbs Down), each with a fixed transition probability that
   depends on the plan. A user's churn risk is therefore their *rate* of visits to these pages
@@ -365,6 +368,81 @@ def hazard_features(df: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
     return out
 
 
+# --------------------------------------------------------------------------- shrink / return (02f)
+
+# Prior strength of the shrinkage, in days (rate per day) or in events (rate per event). Chosen by hand in 02f.
+SHRINK_DAYS = (7, 21)
+SHRINK_EVENTS = (200, 1000)
+SHRINK_EVENTS_CURRENT_LEVEL = 500
+
+
+def shrink_features(df: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
+    """Hazard rates shrunk towards the population mean (empirical Bayes).
+
+    W = sum of CANCEL_PROB over the user's risky-page visits (as in hazard_features). The plain rate W / days is
+    extreme for short histories: 2 Downgrade visits in 3 days look like a very high risk. With a prior worth k days
+    (or k events) at the population mean rate mu, the estimate becomes (W + k * mu) / (days + k): users with a long
+    history keep their own rate, users with a short one are pulled towards mu. mu is computed over all users at this
+    cutoff (no labels involved), so train and test are treated the same way.
+      - hz_shrunk_day_k7 / _k21       : rate per day, prior of 7 / 21 days
+      - hz_per_event_k200 / _k1000    : rate per event (propensity to go to a risky page), prior of 200 / 1000 events
+      - hz_per_event_now_k500         : per event, past visits weighted as if made at the current plan
+    """
+    hist = df[df["time"] < cutoff]
+    g = hist.groupby("userId", observed=True)
+    span = ((cutoff - g["time"].min()) / DAY).clip(lower=1)
+    n_events = g.size()
+    current_level = hist.drop_duplicates("userId", keep="last").set_index("userId")["level"].astype(str)
+
+    risky = hist[hist["page"].isin(list(HAZARD_PAGES))]
+    w = _cancel_weight(risky["page"], risky["level"])
+    w_now = _cancel_weight(risky["page"], risky["userId"].map(current_level))
+    W = w.groupby(risky["userId"], observed=True).sum().reindex(span.index, fill_value=0)
+    W_now = w_now.groupby(risky["userId"], observed=True).sum().reindex(span.index, fill_value=0)
+
+    mu_day, mu_event, mu_event_now = W.sum() / span.sum(), W.sum() / n_events.sum(), W_now.sum() / n_events.sum()
+    out = pd.DataFrame(index=span.index)
+    for k in SHRINK_DAYS:
+        out[f"hz_shrunk_day_k{k}"] = (W + k * mu_day) / (span + k)
+    for k in SHRINK_EVENTS:
+        out[f"hz_per_event_k{k}"] = (W + k * mu_event) / (n_events + k)
+    k = SHRINK_EVENTS_CURRENT_LEVEL
+    out[f"hz_per_event_now_k{k}"] = (W_now + k * mu_event_now) / (n_events + k)
+    return out
+
+
+def return_features(df: pd.DataFrame, cutoff: pd.Timestamp) -> pd.DataFrame:
+    """Will the user be active in the next 10 days? (A user must come back to cancel.)
+
+    - active_days_all / active_share_all : days with activity, and their share of the observed days
+    - active_share_shrunk : the share shrunk towards the population mean with a prior of 7 days
+    - active_share_14d    : share of active days in the last 14 days
+    - mean_gap_days       : average gap between active days (one active day: the history length)
+    - overdue_ratio       : days since the last event / mean gap (> 1 = later than usual)
+    - events_per_active_day_all
+    """
+    hist = df[df["time"] < cutoff]
+    g = hist.groupby("userId", observed=True)
+    span = ((cutoff - g["time"].min()) / DAY).clip(lower=1)
+    days_obs = np.ceil(span)
+    since_last = (cutoff - g["time"].max()) / DAY
+    days = hist[["userId"]].assign(d=hist["time"].dt.normalize()).drop_duplicates()
+    gd = days.groupby("userId", observed=True)["d"]
+    n_active = gd.size().reindex(span.index)
+
+    out = pd.DataFrame(index=span.index)
+    out["active_days_all"] = n_active
+    out["active_share_all"] = (n_active / days_obs).clip(upper=1)
+    out["active_share_shrunk"] = (n_active + 7 * n_active.sum() / days_obs.sum()) / (days_obs + 7)
+    recent = days[days["d"] >= cutoff - pd.Timedelta(days=WINDOW_DAYS)].groupby("userId", observed=True).size()
+    out["active_share_14d"] = recent.reindex(span.index, fill_value=0) / np.ceil(span.clip(upper=WINDOW_DAYS))
+    gap = ((gd.max() - gd.min()) / DAY).reindex(span.index) / (n_active - 1)
+    out["mean_gap_days"] = gap.where(n_active > 1, span)
+    out["overdue_ratio"] = since_last / out["mean_gap_days"].clip(lower=1)
+    out["events_per_active_day_all"] = g.size() / n_active
+    return out
+
+
 FEATURE_FUNCTIONS = {
     "listening": listening_features,
     "session": session_features,
@@ -374,6 +452,13 @@ FEATURE_FUNCTIONS = {
     "trend": trend_features,
     "intent": intent_features,
     "hazard": hazard_features,
+    "shrink": shrink_features,
+    "return": return_features,
+}
+# Columns of the groups that a feature set (config.FEATURE_SETS) can leave out.
+GROUP_COLUMNS = {
+    "shrink": [f"hz_shrunk_day_k{k}" for k in SHRINK_DAYS] + [f"hz_per_event_k{k}" for k in SHRINK_EVENTS]
+              + [f"hz_per_event_now_k{SHRINK_EVENTS_CURRENT_LEVEL}"],
 }
 
 # US Census divisions: 50 states + DC -> 9 regions (low cardinality, avoids overfitting rare states)
@@ -465,8 +550,14 @@ def build_dataset(
 # --------------------------------------------------------------------------- loading (03, 04)
 
 
-def feature_columns(table: pd.DataFrame) -> list[str]:
-    return [c for c in table.columns if c not in ("userId", "cutoff", "y")]
+def feature_columns(table: pd.DataFrame, feature_set: str | None = None) -> list[str]:
+    """Feature columns of a table; with feature_set (key of config.FEATURE_SETS) only the columns of that set."""
+    cols = [c for c in table.columns if c not in ("userId", "cutoff", "y")]
+    if feature_set is not None:
+        groups = config.FEATURE_SETS[feature_set]
+        dropped = {c for g, gc in GROUP_COLUMNS.items() if g not in groups for c in gc}
+        cols = [c for c in cols if c not in dropped]
+    return cols
 
 
 def load_train(grid: str = config.FINAL_GRID) -> pd.DataFrame:
@@ -486,7 +577,8 @@ def load_test(feature_cols: list[str]) -> tuple[pd.Series, pd.DataFrame]:
 
     One test user has no logged-in events (only Logged Out / Guest), so no features were built: they get zero
     activity, maximal recency and history, and the neutral value of the features where 0 would mean something
-    (thumbs-up share 0.5, no plan change).
+    (thumbs-up share 0.5, no plan change; shrunk hazard rates: the median of the other test users, as a user
+    without history gets the population value).
     """
     ids = pd.read_csv(config.SAMPLE_SUBMISSION, dtype={"id": str})["id"]
     X = pd.read_parquet(config.FEATURES_TEST).set_index("userId").reindex(ids)[feature_cols]
@@ -499,5 +591,8 @@ def load_test(feature_cols: list[str]) -> tuple[pd.Series, pd.DataFrame]:
     for col, value in neutral.items():
         if col in X:
             X.loc[missing, col] = value
+    for col in GROUP_COLUMNS["shrink"]:
+        if col in X:
+            X.loc[missing, col] = X.loc[~missing, col].median()
     assert X.index.equals(pd.Index(ids)) and not X.isna().any().any()
     return ids, X

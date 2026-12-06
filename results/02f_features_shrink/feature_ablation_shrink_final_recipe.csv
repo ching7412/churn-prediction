@@ -1,0 +1,5 @@
+features,n_features,auc (mean over seeds),ba (mean over seeds),ba sd over seeds,auc (5-seed average),ba (5-seed average),threshold,d_ba (mean over seeds)
+v4 (44),44,0.75021,0.68991,0.00157,0.75063,0.69018,0.52,0.0
++ shrink,49,0.75729,0.69429,0.00134,0.75769,0.69527,0.53,0.00438
++ return,51,0.75054,0.68708,0.00074,0.75096,0.68663,0.51,-0.00283
++ shrink + return,56,0.75771,0.69363,0.00095,0.75814,0.69362,0.55,0.00372

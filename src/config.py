@@ -48,8 +48,12 @@ def folds(cutoffs: list[pd.Timestamp] | None = None) -> list[tuple[list[pd.Times
     gap = pd.Timedelta(days=HORIZON_DAYS)
     return [([c for c in cutoffs if c + gap <= v], v) for v in VALID_CUTOFFS]
 
-# Extra feature groups on top of the v0 base (see src/features.py FEATURE_FUNCTIONS).
-FEATURE_GROUPS: list[str] = ["level", "ratio", "hazard"]  # chosen in 02b, 02c, 02d
+# Extra feature groups on top of the v0 base (see src/features.py FEATURE_FUNCTIONS), chosen in 02b, 02c, 02d, 02f.
+# The feature table built in 02 contains all of them; a feature set selects columns from it (features.feature_columns):
+#   "v4" = 44 features (level + ratio + hazard), used for the model comparison in 03 and for v4-v7,
+#   "v8" = 49 features (+ shrunk hazard rates, 02f), the final model.
+FEATURE_GROUPS: list[str] = ["level", "ratio", "hazard", "shrink"]
+FEATURE_SETS = {"v4": ["level", "ratio", "hazard"], "v8": ["level", "ratio", "hazard", "shrink"]}
 USE_STATIC = False  # device + region one-hot (build_user_static)
 
 # Class weights of LightGBM / XGBoost (a model setting, independent of the cutoff grid):
@@ -57,9 +61,13 @@ USE_STATIC = False  # device + region one-hot (build_user_static)
 # fit_model / time_cv take class_weight as an argument; this is the default (the final model).
 CLASS_WEIGHT = "sqrt"
 
-# Final submission (04): LightGBM on the daily grid with sqrt class weights (= v6, Kaggle 0.679).
-# v4 was the 5-day grid with balanced weights (Kaggle 0.669).
+# Final submission (04) = v8: LightGBM re-tuned for balanced accuracy on the daily grid (03 §6.2), sqrt class weights,
+# 49 features, probabilities averaged over FINAL_SEEDS random seeds (03 §6.3). Kaggle public 0.692.
+# Earlier: v4 = 5-day grid, balanced weights, lgbm (0.669); v6 = daily grid, sqrt weights, lgbm (0.679).
 FINAL_GRID = "daily"
+FINAL_FEATURES = "v8"
+FINAL_MODEL = "lgbm_daily_ba_sqrt"
+FINAL_SEEDS = 5  # seeds RANDOM_STATE, RANDOM_STATE + 1, ...
 
 RANDOM_STATE = 42
 RESULTS_DIR = ROOT / "results"  # small CSV/JSON outputs (committed, used in the report)

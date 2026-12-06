@@ -1,39 +1,46 @@
-grid,class_weight,model,kind,auc_mean,auc_std,ba_mean,ba_std,threshold,kaggle_public,members
-5day,balanced,logreg,single,0.74606,0.0049,0.68194,0.00177,0.52,,logreg
-5day,balanced,lgbm,single,0.75379,0.0099,0.68963,0.00452,0.47,0.66864,lgbm
-5day,balanced,xgb,single,0.75138,0.00981,0.68593,0.00796,0.5,,xgb
-5day,balanced,rf,single,0.74522,0.00895,0.68124,0.00504,0.47,,rf
-5day,balanced,et,single,0.73996,0.0081,0.67859,0.01031,0.42,0.66178,et
-5day,balanced,catboost,single,0.74861,0.00912,0.68333,0.00636,0.47,0.6599,catboost
-5day,balanced,hgb_auc,single,0.74785,0.0092,0.68294,0.00707,0.5,,hgb_auc
-5day,balanced,hgb_ba,single,0.74635,0.01006,0.68396,0.00394,0.49,0.67273,hgb_ba
-daily,balanced,logreg,single,0.74492,0.00418,0.67996,0.00328,0.53,,logreg
-daily,balanced,lgbm,single,0.749,0.00949,0.68757,0.00334,0.47,0.67252,lgbm
-daily,balanced,xgb,single,0.74836,0.00873,0.68534,0.00693,0.49,,xgb
-daily,balanced,rf,single,0.74398,0.00937,0.68396,0.01164,0.45,,rf
-daily,balanced,et,single,0.73725,0.0077,0.68059,0.00894,0.42,,et
-daily,balanced,catboost,single,0.74783,0.00844,0.68244,0.0105,0.52,,catboost
-daily,balanced,hgb_auc,single,0.74753,0.00917,0.6874,0.01034,0.5,,hgb_auc
-daily,balanced,hgb_ba,single,0.74337,0.01106,0.6806,0.00371,0.48,,hgb_ba
-5day,balanced,lgbm + xgb,equal (named),0.75349,0.00973,0.68827,0.00599,0.49,,lgbm + xgb
-5day,balanced,logreg + lgbm + xgb,equal (named),0.75568,0.00776,0.69024,0.00582,0.51,,logreg + lgbm + xgb
-daily,balanced,lgbm + xgb,equal (named),0.74948,0.00909,0.68812,0.005,0.48,,lgbm + xgb
-daily,balanced,logreg + lgbm + xgb,equal (named),0.7534,0.00735,0.68842,0.00528,0.5,,logreg + lgbm + xgb
-5day,balanced,hgb_ba + catboost,equal (pool of 5),0.74883,0.00923,0.68364,0.00671,0.48,,hgb_ba + catboost
-daily,balanced,hgb_auc + catboost,equal (pool of 5),0.74944,0.00881,0.68784,0.00777,0.49,,hgb_auc + catboost
-5day,balanced,weighted: hgb_ba + hgb_auc + catboost + et + rf,Optuna weights (pool of 5),0.7487,0.00927,0.685,0.00759,0.49,,hgb_ba + hgb_auc + catboost + et + rf
-daily,balanced,weighted: hgb_ba + hgb_auc + catboost + et + rf,Optuna weights (pool of 5),0.74924,0.0088,0.68824,0.00754,0.49,,hgb_ba + hgb_auc + catboost + et + rf
-5day,balanced,lgbm + logreg,equal (pool of 7),0.75596,0.00693,0.69069,0.00943,0.53,,lgbm + logreg
-5day,balanced,weighted: lgbm + logreg,Optuna weights (2 models),0.75593,0.00875,0.69217,0.00435,0.48,,lgbm + logreg
-5day,balanced,hgb_auc + lgbm + logreg,equal (pool of 7),0.75562,0.00743,0.6902,0.00622,0.51,,hgb_auc + lgbm + logreg
-5day,balanced,weighted: hgb_auc + lgbm + logreg,Optuna weights (3 models),0.75501,0.0064,0.69167,0.0118,0.53,,hgb_auc + lgbm + logreg
-5day,balanced,hgb_auc + catboost + lgbm + logreg,equal (pool of 7),0.75488,0.00776,0.68972,0.00269,0.5,,hgb_auc + catboost + lgbm + logreg
-5day,balanced,weighted: hgb_auc + catboost + lgbm + logreg,Optuna weights (4 models),0.75535,0.00657,0.69121,0.01072,0.53,,hgb_auc + catboost + lgbm + logreg
-daily,balanced,lgbm + logreg,equal (pool of 7),0.75377,0.00683,0.68884,0.00346,0.5,,lgbm + logreg
-daily,balanced,weighted: lgbm + logreg,Optuna weights (2 models),0.75323,0.00806,0.69081,0.00599,0.47,,lgbm + logreg
-daily,balanced,rf + lgbm + logreg,equal (pool of 7),0.75326,0.00758,0.6911,0.00488,0.48,,rf + lgbm + logreg
-daily,balanced,weighted: rf + lgbm + logreg,Optuna weights (3 models),0.75322,0.00766,0.69163,0.00504,0.48,,rf + lgbm + logreg
-daily,balanced,hgb_auc + rf + lgbm + logreg,equal (pool of 7),0.75324,0.00782,0.69008,0.00594,0.47,,hgb_auc + rf + lgbm + logreg
-daily,balanced,weighted: hgb_auc + rf + lgbm + logreg,Optuna weights (4 models),0.75324,0.00756,0.69153,0.00416,0.48,,hgb_auc + rf + lgbm + logreg
-5day,sqrt,lgbm,class weights,0.75451,0.01029,0.68768,0.0101,0.49,,lgbm
-daily,sqrt,lgbm,class weights,0.75054,0.00874,0.68845,0.00964,0.51,0.67933,lgbm
+grid,class_weight,model,features,seeds,kind,auc_mean,auc_std,ba_mean,ba_std,threshold,kaggle_public,members
+5day,balanced,logreg,v4,1,single,0.74606,0.0049,0.68194,0.00177,0.52,,logreg
+5day,balanced,lgbm,v4,1,single,0.75379,0.0099,0.68963,0.00452,0.47,0.66864,lgbm
+5day,balanced,xgb,v4,1,single,0.75138,0.00981,0.68593,0.00796,0.5,,xgb
+5day,balanced,rf,v4,1,single,0.74522,0.00895,0.68124,0.00504,0.47,,rf
+5day,balanced,et,v4,1,single,0.73996,0.0081,0.67859,0.01031,0.42,0.66178,et
+5day,balanced,catboost,v4,1,single,0.74861,0.00912,0.68333,0.00636,0.47,0.6599,catboost
+5day,balanced,hgb_auc,v4,1,single,0.74785,0.0092,0.68294,0.00707,0.5,,hgb_auc
+5day,balanced,hgb_ba,v4,1,single,0.74635,0.01006,0.68396,0.00394,0.49,0.67273,hgb_ba
+daily,balanced,logreg,v4,1,single,0.74492,0.00418,0.67996,0.00328,0.53,,logreg
+daily,balanced,lgbm,v4,1,single,0.749,0.00949,0.68757,0.00334,0.47,0.67252,lgbm
+daily,balanced,xgb,v4,1,single,0.74836,0.00873,0.68534,0.00693,0.49,,xgb
+daily,balanced,rf,v4,1,single,0.74398,0.00937,0.68396,0.01164,0.45,,rf
+daily,balanced,et,v4,1,single,0.73725,0.0077,0.68059,0.00894,0.42,,et
+daily,balanced,catboost,v4,1,single,0.74783,0.00844,0.68244,0.0105,0.52,,catboost
+daily,balanced,hgb_auc,v4,1,single,0.74753,0.00917,0.6874,0.01034,0.5,0.67401,hgb_auc
+daily,balanced,hgb_ba,v4,1,single,0.74337,0.01106,0.6806,0.00371,0.48,0.66708,hgb_ba
+5day,balanced,lgbm + xgb,v4,1,equal (named),0.75349,0.00973,0.68827,0.00599,0.49,,lgbm + xgb
+5day,balanced,logreg + lgbm + xgb,v4,1,equal (named),0.75568,0.00776,0.69024,0.00582,0.51,,logreg + lgbm + xgb
+daily,balanced,lgbm + xgb,v4,1,equal (named),0.74948,0.00909,0.68812,0.005,0.48,,lgbm + xgb
+daily,balanced,logreg + lgbm + xgb,v4,1,equal (named),0.7534,0.00735,0.68842,0.00528,0.5,,logreg + lgbm + xgb
+5day,balanced,hgb_ba + catboost,v4,1,equal (pool of 5),0.74883,0.00923,0.68364,0.00671,0.48,,hgb_ba + catboost
+daily,balanced,hgb_auc + catboost,v4,1,equal (pool of 5),0.74944,0.00881,0.68784,0.00777,0.49,,hgb_auc + catboost
+5day,balanced,weighted: hgb_ba + hgb_auc + catboost + et + rf,v4,1,Optuna weights (pool of 5),0.7487,0.00927,0.685,0.00759,0.49,,hgb_ba + hgb_auc + catboost + et + rf
+daily,balanced,weighted: hgb_ba + hgb_auc + catboost + et + rf,v4,1,Optuna weights (pool of 5),0.74924,0.0088,0.68824,0.00754,0.49,,hgb_ba + hgb_auc + catboost + et + rf
+5day,balanced,lgbm + logreg,v4,1,equal (pool of 7),0.75596,0.00693,0.69069,0.00943,0.53,,lgbm + logreg
+5day,balanced,weighted: lgbm + logreg,v4,1,Optuna weights (2 models),0.75593,0.00875,0.69217,0.00435,0.48,0.67085,lgbm + logreg
+5day,balanced,hgb_auc + lgbm + logreg,v4,1,equal (pool of 7),0.75562,0.00743,0.6902,0.00622,0.51,,hgb_auc + lgbm + logreg
+5day,balanced,weighted: hgb_auc + lgbm + logreg,v4,1,Optuna weights (3 models),0.75501,0.0064,0.69167,0.0118,0.53,,hgb_auc + lgbm + logreg
+5day,balanced,hgb_auc + catboost + lgbm + logreg,v4,1,equal (pool of 7),0.75488,0.00776,0.68972,0.00269,0.5,,hgb_auc + catboost + lgbm + logreg
+5day,balanced,weighted: hgb_auc + catboost + lgbm + logreg,v4,1,Optuna weights (4 models),0.75535,0.00657,0.69121,0.01072,0.53,,hgb_auc + catboost + lgbm + logreg
+daily,balanced,lgbm + logreg,v4,1,equal (pool of 7),0.75377,0.00683,0.68884,0.00346,0.5,,lgbm + logreg
+daily,balanced,weighted: lgbm + logreg,v4,1,Optuna weights (2 models),0.75323,0.00806,0.69081,0.00599,0.47,,lgbm + logreg
+daily,balanced,rf + lgbm + logreg,v4,1,equal (pool of 7),0.75326,0.00758,0.6911,0.00488,0.48,,rf + lgbm + logreg
+daily,balanced,weighted: rf + lgbm + logreg,v4,1,Optuna weights (3 models),0.75322,0.00766,0.69163,0.00504,0.48,,rf + lgbm + logreg
+daily,balanced,hgb_auc + rf + lgbm + logreg,v4,1,equal (pool of 7),0.75324,0.00782,0.69008,0.00594,0.47,,hgb_auc + rf + lgbm + logreg
+daily,balanced,weighted: hgb_auc + rf + lgbm + logreg,v4,1,Optuna weights (4 models),0.75324,0.00756,0.69153,0.00416,0.48,,hgb_auc + rf + lgbm + logreg
+5day,sqrt,lgbm,v4,1,class weights,0.75451,0.01029,0.68768,0.0101,0.49,0.67323,lgbm
+daily,sqrt,lgbm,v4,1,class weights,0.75054,0.00874,0.68845,0.00964,0.51,0.67933,lgbm
+daily,balanced,lgbm_daily_balanced,v4,1,re-tuned on daily,0.75007,0.00768,0.68728,0.00546,0.48,0.67469,lgbm_daily_balanced
+daily,sqrt,lgbm_daily_sqrt,v4,1,re-tuned on daily,0.75189,0.00794,0.68669,0.01195,0.52,0.67196,lgbm_daily_sqrt
+daily,balanced,lgbm_daily_ba_balanced,v4,1,re-tuned on daily (BA),0.74855,0.0091,0.68786,0.00723,0.5,0.67398,lgbm_daily_ba_balanced
+daily,sqrt,lgbm_daily_ba_sqrt,v4,1,re-tuned on daily (BA),0.74984,0.00776,0.69198,0.00894,0.52,0.68596,lgbm_daily_ba_sqrt
+daily,sqrt,lgbm_daily_ba_sqrt,v4,5,seeds / features,0.75063,0.00752,0.69018,0.00987,0.52,0.68237,lgbm_daily_ba_sqrt
+daily,sqrt,lgbm_daily_ba_sqrt,v8,1,seeds / features,0.7565,0.00894,0.69392,0.00571,0.54,,lgbm_daily_ba_sqrt
+daily,sqrt,lgbm_daily_ba_sqrt,v8,5,seeds / features,0.75769,0.00772,0.69527,0.00971,0.53,0.69209,lgbm_daily_ba_sqrt
