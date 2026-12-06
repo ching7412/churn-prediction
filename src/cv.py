@@ -15,8 +15,9 @@ from src.evaluation import best_threshold
 from src.models import fit_model
 
 
-def time_cv(name: str, params: dict | None, data: pd.DataFrame, feature_cols: list[str]):
-    """Run all folds.
+def time_cv(name: str, params: dict | None, data: pd.DataFrame, feature_cols: list[str],
+            class_weight: str | None = None):
+    """Run all folds (class_weight: see models.fit_model).
 
     Returns
     -------
@@ -27,7 +28,7 @@ def time_cv(name: str, params: dict | None, data: pd.DataFrame, feature_cols: li
     for train_cutoffs, valid_cutoff in config.folds(sorted(data["cutoff"].unique())):
         tr = data[data["cutoff"].isin(train_cutoffs)]
         va = data[data["cutoff"] == valid_cutoff]
-        model = fit_model(name, params, tr[feature_cols], tr["y"])
+        model = fit_model(name, params, tr[feature_cols], tr["y"], class_weight)
         proba = model.predict_proba(va[feature_cols])[:, 1]
         rows.append(
             {
@@ -42,9 +43,10 @@ def time_cv(name: str, params: dict | None, data: pd.DataFrame, feature_cols: li
     return pd.DataFrame(rows), pd.concat(oof, ignore_index=True)
 
 
-def mean_auc(name: str, params: dict | None, data: pd.DataFrame, feature_cols: list[str]) -> float:
+def mean_auc(name: str, params: dict | None, data: pd.DataFrame, feature_cols: list[str],
+             class_weight: str | None = None) -> float:
     """Objective for hyperparameter tuning (AUC is threshold-free, so less noisy than BA)."""
-    fold_scores, _ = time_cv(name, params, data, feature_cols)
+    fold_scores, _ = time_cv(name, params, data, feature_cols, class_weight)
     return float(fold_scores["auc"].mean())
 
 

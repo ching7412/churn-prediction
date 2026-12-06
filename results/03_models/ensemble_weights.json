@@ -1,0 +1,106 @@
+{
+  "5day": {
+    "lgbm + xgb": {
+      "lgbm": 0.5,
+      "xgb": 0.5
+    },
+    "logreg + lgbm + xgb": {
+      "logreg": 0.3333333333333333,
+      "lgbm": 0.3333333333333333,
+      "xgb": 0.3333333333333333
+    },
+    "hgb_ba + catboost": {
+      "hgb_ba": 0.5,
+      "catboost": 0.5
+    },
+    "weighted: hgb_ba + hgb_auc + catboost + et + rf": {
+      "hgb_ba": 0.5554313724115395,
+      "hgb_auc": 0.010393299865251532,
+      "catboost": 0.3961864868531786,
+      "et": 0.025652213074180405,
+      "rf": 0.012336627795849934
+    },
+    "lgbm + logreg": {
+      "lgbm": 0.5,
+      "logreg": 0.5
+    },
+    "weighted: lgbm + logreg": {
+      "lgbm": 0.8174093094070797,
+      "logreg": 0.18259069059292043
+    },
+    "hgb_auc + lgbm + logreg": {
+      "hgb_auc": 0.3333333333333333,
+      "lgbm": 0.3333333333333333,
+      "logreg": 0.3333333333333333
+    },
+    "weighted: hgb_auc + lgbm + logreg": {
+      "hgb_auc": 0.027723922716636627,
+      "lgbm": 0.37878288265887644,
+      "logreg": 0.5934931946244869
+    },
+    "hgb_auc + catboost + lgbm + logreg": {
+      "hgb_auc": 0.25,
+      "catboost": 0.25,
+      "lgbm": 0.25,
+      "logreg": 0.25
+    },
+    "weighted: hgb_auc + catboost + lgbm + logreg": {
+      "hgb_auc": 0.00919130046815146,
+      "catboost": 0.0050238656044658105,
+      "lgbm": 0.4194231070864547,
+      "logreg": 0.566361726840928
+    }
+  },
+  "daily": {
+    "lgbm + xgb": {
+      "lgbm": 0.5,
+      "xgb": 0.5
+    },
+    "logreg + lgbm + xgb": {
+      "logreg": 0.3333333333333333,
+      "lgbm": 0.3333333333333333,
+      "xgb": 0.3333333333333333
+    },
+    "hgb_auc + catboost": {
+      "hgb_auc": 0.5,
+      "catboost": 0.5
+    },
+    "weighted: hgb_ba + hgb_auc + catboost + et + rf": {
+      "hgb_ba": 0.05903124834583269,
+      "hgb_auc": 0.3493459620684296,
+      "catboost": 0.5631429673886614,
+      "et": 4.515955140282636e-05,
+      "rf": 0.028434662645673545
+    },
+    "lgbm + logreg": {
+      "lgbm": 0.5,
+      "logreg": 0.5
+    },
+    "weighted: lgbm + logreg": {
+      "lgbm": 0.7261073212641614,
+      "logreg": 0.27389267873583856
+    },
+    "rf + lgbm + logreg": {
+      "rf": 0.3333333333333333,
+      "lgbm": 0.3333333333333333,
+      "logreg": 0.3333333333333333
+    },
+    "weighted: rf + lgbm + logreg": {
+      "rf": 0.3268995778487994,
+      "lgbm": 0.35130907029311437,
+      "logreg": 0.3217913518580862
+    },
+    "hgb_auc + rf + lgbm + logreg": {
+      "hgb_auc": 0.25,
+      "rf": 0.25,
+      "lgbm": 0.25,
+      "logreg": 0.25
+    },
+    "weighted: hgb_auc + rf + lgbm + logreg": {
+      "hgb_auc": 0.054007981698924186,
+      "rf": 0.3642291426494236,
+      "lgbm": 0.2570007805221697,
+      "logreg": 0.3247620951294827
+    }
+  }
+}

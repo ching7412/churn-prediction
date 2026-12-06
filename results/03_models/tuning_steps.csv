@@ -1,0 +1,15 @@
+model,step,params,auc_mean,auc_std,ba_mean,ba_std,threshold
+lgbm,1 default,null,0.71347,0.02108,0.66043,0.01825,0.4
+lgbm,"2 Optuna, AUC (60)","{""n_estimators"": 600, ""learning_rate"": 0.008224551206017823, ""num_leaves"": 21, ""min_child_samples"": 45, ""subsample"": 0.5697753588889076, ""colsample_bytree"": 0.8101341144897276, ""reg_lambda"": 0.8262128452775224, ""subsample_freq"": 1}",0.75379,0.0099,0.68963,0.00452,0.47
+xgb,1 default,null,0.66388,0.0229,0.62174,0.01664,0.18
+xgb,"2 Optuna, AUC (60)","{""n_estimators"": 700, ""learning_rate"": 0.011238130612853576, ""max_depth"": 3, ""min_child_weight"": 20.995247993105565, ""subsample"": 0.5332747849457188, ""colsample_bytree"": 0.9819105354267211, ""reg_lambda"": 0.3557051274198321, ""gamma"": 0.6013144801168366}",0.75138,0.00981,0.68593,0.00796,0.5
+rf,1 default,null,0.70381,0.0024,0.65106,0.00263,0.13
+rf,2 manual,"{""n_estimators"": 200, ""max_depth"": 10, ""min_samples_leaf"": 20}",0.74576,0.00839,0.6815,0.0093,0.44
+rf,"3 Optuna, AUC (20)","{""n_estimators"": 400, ""max_depth"": 12, ""min_samples_leaf"": 100}",0.74522,0.00895,0.68124,0.00504,0.47
+et,1 default,null,0.70243,0.00878,0.64675,0.00627,0.05
+et,"2 Optuna, AUC (20)","{""n_estimators"": 400, ""max_depth"": 16, ""min_samples_leaf"": 26}",0.73996,0.0081,0.67859,0.01031,0.42
+catboost,1 default,null,0.68508,0.01175,0.6436,0.0054,0.25
+catboost,"2 Optuna, AUC (20)","{""iterations"": 500, ""depth"": 4, ""learning_rate"": 0.017240892195821537, ""l2_leaf_reg"": 1.8659959624904914}",0.74861,0.00912,0.68333,0.00636,0.47
+hgb,1 default,null,0.73704,0.02086,0.67589,0.01817,0.48
+hgb,"2 Optuna, AUC (20 + 50 extended)","{""max_iter"": 200, ""max_leaf_nodes"": 18, ""learning_rate"": 0.03570001382670464, ""min_samples_leaf"": 175, ""l2_regularization"": 9.728583151931055}",0.74785,0.0092,0.68294,0.00707,0.5
+hgb,"3 Optuna, balanced accuracy (30)","{""max_iter"": 300, ""max_leaf_nodes"": 11, ""learning_rate"": 0.011448469784568732, ""min_samples_leaf"": 383, ""l2_regularization"": 40.38423798071558}",0.74635,0.01006,0.68396,0.00394,0.49

@@ -18,15 +18,19 @@ FEATURES_TEST = DATA_DIR / "features_test.parquet"
 CHURN_PAGE = "Cancellation Confirmation"
 HORIZON_DAYS = 10  # predict churn in [cutoff, cutoff + 10 days)
 
-# Test cutoff given by the competition.
+# Test cutoff given by the competition; both train and test events start on DATA_START.
 TEST_CUTOFF = pd.Timestamp("2018-11-20")
+DATA_START = pd.Timestamp("2018-10-01")
 
-# Cutoffs inside train, every day from 10-16 to 11-10 (26 cutoffs).
+# Cutoffs inside train, every day from 10-16 to 11-10 (26 cutoffs). The feature table built in 02 uses all of them.
 # - First one leaves >= 14 days of history (longest feature window).
 # - Last one (11-10) still has a full 10-day label window before 2018-11-20.
-# Until v4 the grid was every 5 days (10-16, 10-21, ..., 11-10). Daily cutoffs do not change the CV score (02e) but
-# scored higher on Kaggle for every model tried (LightGBM 0.669 -> 0.673), see 02e §5.
 CUTOFFS = list(pd.date_range("2018-10-16", "2018-11-10", freq="D"))
+# Until v4 the grid was every 5 days (6 cutoffs). They are a subset of the daily ones, so the 5-day table is just a
+# filter of the daily table. Daily cutoffs do not change the CV score but scored higher on Kaggle (02e §5).
+CUTOFFS_5D = list(pd.date_range("2018-10-16", "2018-11-10", freq="5D"))
+# Training cutoff grids compared in 03 (features.load_train): which rows the models are trained on.
+CUTOFF_GRIDS = {"5day": CUTOFFS_5D, "daily": CUTOFFS}
 
 # Rolling time-based CV. A training cutoff c is only allowed if c + HORIZON_DAYS <= valid cutoff,
 # otherwise its label window overlaps the validation label window (the same churn event would be
@@ -44,15 +48,21 @@ def folds(cutoffs: list[pd.Timestamp] | None = None) -> list[tuple[list[pd.Times
     gap = pd.Timedelta(days=HORIZON_DAYS)
     return [([c for c in cutoffs if c + gap <= v], v) for v in VALID_CUTOFFS]
 
-# Feature version: used in submission file names so new versions never overwrite old ones.
-FEATURE_VERSION = "v6"  # v4 features + daily cutoffs + sqrt class weights
 # Extra feature groups on top of the v0 base (see src/features.py FEATURE_FUNCTIONS).
 FEATURE_GROUPS: list[str] = ["level", "ratio", "hazard"]  # chosen in 02b, 02c, 02d
 USE_STATIC = False  # device + region one-hot (build_user_static)
 
-# Class weights for the tree models: "balanced" = n_stay / n_churn (~20x), "sqrt" = its square root (~4.5x).
-# sqrt scored higher on Kaggle with daily cutoffs (LightGBM 0.673 -> 0.679).
+# Class weights of LightGBM / XGBoost (a model setting, independent of the cutoff grid):
+#   "balanced" = n_stay / n_churn (~20x), "sqrt" = its square root (~4.5x). The other models always use balanced.
+# fit_model / time_cv take class_weight as an argument; this is the default (the final model).
 CLASS_WEIGHT = "sqrt"
+
+# Final submission (04): LightGBM on the daily grid with sqrt class weights (= v6, Kaggle 0.679).
+# v4 was the 5-day grid with balanced weights (Kaggle 0.669).
+FINAL_GRID = "daily"
 
 RANDOM_STATE = 42
 RESULTS_DIR = ROOT / "results"  # small CSV/JSON outputs (committed, used in the report)
+MODELS_DIR = RESULTS_DIR / "03_models"  # tuned parameters, model comparison, ensemble weights
+TUNED_PARAMS = MODELS_DIR / "tuned_params.json"
+FIGURES_DIR = ROOT / "figures"

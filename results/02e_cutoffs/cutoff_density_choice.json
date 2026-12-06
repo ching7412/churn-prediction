@@ -1,0 +1,5 @@
+{
+  "cv_choice": "every 5 days (6 cutoffs)",
+  "final_choice": "every day (26 cutoffs)",
+  "reason": "higher Kaggle public score for every model tried, although the CV does not change (\u00a75)"
+}
