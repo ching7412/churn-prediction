@@ -1,7 +1,7 @@
-"""Quick evaluation of candidate features (used in notebooks/02b_feature_lab.ipynb).
+"""Quick evaluation of candidate features (used in notebooks 02b-02e).
 
 `compare` adds a block of candidate features to the current feature table and reruns the
-rolling time CV with *fixed* model settings (the LightGBM parameters tuned in 04, and the
+rolling time CV with *fixed* model settings (the LightGBM parameters tuned in 03_models, and the
 logistic regression). Only the features change, so the score difference is the effect of
 the new block. Logistic regression is included to catch preprocessing problems that tree
 models would hide (scale, missing values, sign).
@@ -13,16 +13,23 @@ import pandas as pd
 
 from src import config
 from src.cv import summarize, time_cv
+from src.features import feature_columns
 
 KEYS = ["userId", "cutoff"]
 
 
 def tuned_lgbm_params() -> dict:
-    return json.loads((config.RESULTS_DIR / "tuned_params.json").read_text())["lgbm"]
+    return json.loads(config.TUNED_PARAMS.read_text())["lgbm"]
 
 
-def feature_columns(table: pd.DataFrame) -> list[str]:
-    return [c for c in table.columns if c not in ("userId", "cutoff", "y")]
+def per_cutoff(fn, events: pd.DataFrame, cutoffs) -> pd.DataFrame:
+    """Run a feature function fn(events, cutoff) on every cutoff and stack the blocks (userId, cutoff, features...)."""
+    parts = []
+    for c in cutoffs:
+        block = fn(events, c).rename_axis("userId").reset_index()
+        block.insert(1, "cutoff", c)
+        parts.append(block)
+    return pd.concat(parts, ignore_index=True)
 
 
 def add_block(base: pd.DataFrame, block: pd.DataFrame | None) -> pd.DataFrame:
@@ -36,12 +43,15 @@ def add_block(base: pd.DataFrame, block: pd.DataFrame | None) -> pd.DataFrame:
 
 
 def score(table: pd.DataFrame, label: str, models=("lgbm", "logreg")) -> list[dict]:
-    """Time CV for each model; one row per model with mean and per-fold AUC."""
+    """Time CV for each model; one row per model with mean and per-fold AUC.
+
+    The feature experiments (02b-02e) were run with balanced class weights.
+    """
     cols = feature_columns(table)
     params = {"lgbm": tuned_lgbm_params(), "logreg": None}
     rows = []
     for m in models:
-        fold_scores, oof = time_cv(m, params[m], table, cols)
+        fold_scores, oof = time_cv(m, params[m], table, cols, class_weight="balanced")
         s = summarize(m, fold_scores, oof)
         row = {"features": label, "model": m, "n_features": len(cols),
                "auc_mean": s["auc_mean"], "ba_mean": s["ba_mean"]}

@@ -1,0 +1,12 @@
+grid,class_weight,model,threshold,kaggle_public,file,note
+5day,balanced,lgbm,0.47,0.66864,submission_v4_lgbm.csv,v4
+5day,balanced,rf,0.42,0.66551,submission_v4_rf.csv,threshold 0.42 hard-coded in the first run
+5day,balanced,et,0.42,0.66178,submission_v4_et.csv,
+5day,balanced,catboost,0.47,0.65990,submission_v4_catboost.csv,
+5day,balanced,hgb_auc,0.47,0.67062,submission_v4_hgb.csv,threshold 0.47 hard-coded in the first run
+5day,balanced,hgb_ba,0.49,0.67273,submission_v4_hgb_ba.csv,
+5day,balanced,weighted: hgb_ba + hgb_auc + catboost + et + rf,0.48,0.66742,submission_v4_weighted_ensemble.csv,weights 0.59 / 0.03 / 0.31 / 0.01 / 0.06 (first run)
+5day,balanced,lgbm + logreg (weights 0.81 / 0.19),0.48,0.67220,,first run
+daily,balanced,lgbm,0.47,0.67252,submission_v4_lgbm_daily.csv,
+daily,sqrt,lgbm,0.51,0.67933,submission_v6_lgbm.csv,v6 = final submission
+daily,sqrt,lgbm + logreg (weights 0.81 / 0.19),0.52,0.67206,,LightGBM with sqrt weights

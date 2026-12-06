@@ -460,3 +460,44 @@ def build_dataset(
         feats = build_features(df, c, static=static, groups=groups)
         parts.append(labels.merge(feats, on=["userId", "cutoff"], how="left"))
     return pd.concat(parts, ignore_index=True)
+
+
+# --------------------------------------------------------------------------- loading (03, 04)
+
+
+def feature_columns(table: pd.DataFrame) -> list[str]:
+    return [c for c in table.columns if c not in ("userId", "cutoff", "y")]
+
+
+def load_train(grid: str = config.FINAL_GRID) -> pd.DataFrame:
+    """Training table on one cutoff grid of config.CUTOFF_GRIDS ("5day" or "daily").
+
+    The 5-day grid is a subset of the daily table built in 02, so this is only a filter on the cutoff.
+    """
+    cutoffs = config.CUTOFF_GRIDS[grid]
+    data = pd.read_parquet(config.FEATURES_TRAIN)
+    data = data[data["cutoff"].isin(cutoffs)].reset_index(drop=True)
+    assert data["cutoff"].nunique() == len(cutoffs), "feature table does not contain all cutoffs of the grid"
+    return data
+
+
+def load_test(feature_cols: list[str]) -> tuple[pd.Series, pd.DataFrame]:
+    """Test users in the order of the sample submission, and their features.
+
+    One test user has no logged-in events (only Logged Out / Guest), so no features were built: they get zero
+    activity, maximal recency and history, and the neutral value of the features where 0 would mean something
+    (thumbs-up share 0.5, no plan change).
+    """
+    ids = pd.read_csv(config.SAMPLE_SUBMISSION, dtype={"id": str})["id"]
+    X = pd.read_parquet(config.FEATURES_TEST).set_index("userId").reindex(ids)[feature_cols]
+    missing = X.isna().any(axis=1)
+    assert missing.sum() <= 1, f"{missing.sum()} test users without features (userId dtype mismatch?)"
+    X = X.fillna(0)
+    days = (config.TEST_CUTOFF - config.DATA_START).days
+    neutral = {"days_since_last": days, "days_observed": days, "thumbs_up_share_14d": 0.5,
+               "days_since_level_change": LEVEL_CHANGE_CAP}
+    for col, value in neutral.items():
+        if col in X:
+            X.loc[missing, col] = value
+    assert X.index.equals(pd.Index(ids)) and not X.isna().any().any()
+    return ids, X

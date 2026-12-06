@@ -19,38 +19,37 @@ Download `train.parquet`, `test.parquet` and `example_submission.csv` from Kaggl
 
 ## How to run
 
-Run the notebooks in order from the `notebooks/` folder (02b and 02c only when changing features; they expect the
-previous version's table from 02):
+Run the notebooks in order from the `notebooks/` folder (02b–02e only when changing features or cutoffs; they document
+how the features and the cutoff grid were chosen):
 
-| # | Notebook | Owner | Output |
-|---|---|---|---|
-| 01 | `01_eda.ipynb` | B | figures for the report → `figures/` |
-| 02 | `02_build_dataset.ipynb` | A | `data/features_train.parquet`, `data/features_test.parquet` |
-| 02b | `02b_feature_lab.ipynb` | A | batch 0 feature ablation (unused raw columns) → `config.FEATURE_GROUPS` |
-| 02c | `02c_feature_lab_batch1.ipynb` | A | batch 1 feature ablation (ratio / trend / intent) → `config.FEATURE_GROUPS` |
-| 02d | `02d_feature_lab_hazard.ipynb` | A | churn mechanism (which pages lead to Cancel) → hazard features |
-| 02e | `02e_cutoff_density.ipynb` | A | training cutoffs every 5 days vs daily (CV + Kaggle) → `config.CUTOFFS` |
-| 03 | `03_baseline.ipynb` | B | logistic regression with time CV → `results/logreg_cv.json` |
-| 04 | `04_gbm.ipynb` | B | Optuna tuning of LightGBM / XGBoost, model comparison → `results/best_model.json` |
-| 04b | `04b_new_models.ipynb` | B | Random Forest, Extra Trees, CatBoost, HistGradientBoosting, AdaBoost + ensembles (run on v4) |
-| 05 | `05_submission.ipynb` | B | retrain LightGBM on all cutoffs → `submissions/submission_<version>_<model>.csv` |
-| 05b | `05b_submission_rf.ipynb` | B | Random Forest submission from 04b |
+| # | Notebook | Owner | What it does | Output |
+|---|---|---|---|---|
+| 01 | `01_eda.ipynb` | B | exploratory analysis | `figures/01_*` |
+| 02 | `02_build_dataset.ipynb` | A | labels + 44 features on 26 daily cutoffs | `data/features_train.parquet`, `data/features_test.parquet` |
+| 02b | `02b_features_batch0.ipynb` | A | feature batch 0 (unused raw columns): only the plan group kept → v2 | `results/02b_features_batch0/` |
+| 02c | `02c_features_batch1.ipynb` | A | feature batch 1 (ratio / trend / intent): only ratios kept → v3 | `results/02c_features_batch1/` |
+| 02d | `02d_features_hazard.ipynb` | A | churn mechanism (which pages lead to Cancel) → hazard features, v4 | `results/02d_features_hazard/` |
+| 02e | `02e_cutoffs.ipynb` | A | training cutoffs every 5 days vs daily (CV + Kaggle) → daily, v6 | `results/02e_cutoffs/` |
+| 03 | `03_models.ipynb` | B | 8 models × 2 cutoff grids, tuning steps, ensembles, class weights, comparison, SHAP | `results/03_models/`, `figures/03_*` |
+| 04 | `04_submission.ipynb` | B | retrain the chosen model on all cutoffs | `submissions/submission_<grid>_<class weights>_<model>.csv` |
 
-To reproduce the submission: **02 → 04 → 05** (04 can be skipped if `results/best_model.json` already exists).
+To reproduce the final submission: **02 → 03 → 04** (03 can be skipped: its results are committed in `results/03_models/`).
 
 ## Repository layout
 
 ```
 data/          raw parquet + generated feature tables (not committed)
 src/
-  config.py      paths, cutoffs, CV folds, constants
-  features.py    clean_events, make_labels, feature groups, build_features, build_dataset
-  feature_lab.py ablation helpers for 02b / 02c
-  models.py      model factory (logreg / lgbm / xgb), class imbalance handling
+  config.py      paths, cutoff grids (5-day / daily), class weights, CV folds, constants
+  features.py    clean_events, make_labels, feature groups, build_dataset, load_train(grid) / load_test
+  feature_lab.py ablation helpers for 02b–02e
+  models.py      model factory (8 models), class weights (argument of fit_model), tuned parameters per model
   cv.py          rolling time-based cross-validation shared by all models
   evaluation.py  threshold tuning for balanced accuracy
-notebooks/     01–05, run in order
-results/       CV scores, tuned parameters, chosen model (committed)
+notebooks/     01–04, run in order
+results/       one folder per notebook (CV scores, chosen features, tuned parameters, model comparison);
+               archive/v1 … v6 = model results of earlier versions (used in the Results table below)
+figures/       figures for the report, prefixed with the notebook number
 submissions/   generated CSVs (not committed)
 ```
 
@@ -67,11 +66,15 @@ submissions/   generated CSVs (not committed)
    used only if its 10-day label window ends before the validation cutoff, to avoid label leakage.
 5. **Features**: only events before the cutoff, mostly fixed-length windows and ratios so that
    features are comparable across cutoffs.
-6. **Models**: logistic regression, LightGBM and XGBoost (tuned with Optuna on mean CV AUC), plus
-   probability-averaging ensembles, compared in 04. LightGBM and the ensembles score within noise on CV; the submission
-   uses **LightGBM alone** (higher on Kaggle, simpler, and the model explained with SHAP). Class weights: square root of
-   n_stay / n_churn (`config.CLASS_WEIGHT`); probabilities are reported on the balanced scale so thresholds stay near 0.5.
-7. **Threshold**: chosen on out-of-fold predictions to maximise balanced accuracy.
+6. **Models** (03): logistic regression, LightGBM, XGBoost, Random Forest, Extra Trees, CatBoost and
+   HistGradientBoosting (AdaBoost tried, too slow to tune), each tuned with Optuna on the 5-day grid and compared on
+   both cutoff grids with **balanced class weights** for every model. Ensembles: all subsets with equal weights, and
+   Optuna-tuned weights. LightGBM is the best single model; ensembles look slightly better on CV but scored lower on
+   Kaggle.
+7. **Class weights** (03 §6): for the final LightGBM only, the weight of a churner is reduced from n_stay / n_churn
+   (~20×) to its square root (~4.5×); probabilities are converted back to the balanced scale so thresholds stay near
+   0.5. Same CV, +0.007 on Kaggle.
+8. **Threshold**: chosen on out-of-fold predictions to maximise balanced accuracy.
 
 ## Results
 
@@ -86,14 +89,37 @@ submissions/   generated CSVs (not committed)
 | v4 | LightGBM, + churn-hazard features (02d), retuned | 0.754 ± 0.010 | 0.690 ± 0.005 | 0.669 |
 | v6 | LightGBM, v4 features, **daily cutoffs** (02e) + √ class weights | 0.751 ± 0.009 | 0.688 ± 0.010 | 0.679 |
 
-Other models (04b, v4 setup): HistGradientBoosting tuned for balanced accuracy 0.673, LightGBM + logistic regression
-weighted 0.672, Random Forest 0.666, Extra Trees 0.662, CatBoost 0.660 (Kaggle public) — none above LightGBM v6.
+Model comparison (03): same 44 features, **balanced class weights** for every model; full table in
+`results/03_models/model_comparison.csv`. A Kaggle score is shown only if the uploaded file is exactly what this
+table produces (same threshold); other uploads are listed in `results/03_models/kaggle_scores.csv`.
 
-Full comparison: `results/model_comparison.csv` (older versions archived in `results/v1/` … `results/v6/`). Feature ablations: `results/feature_ablation_batch0.csv`,
-`results/feature_ablation_batch1.csv`.
+| Model | CV BA 5-day | CV BA daily | Kaggle 5-day | Kaggle daily |
+|---|---|---|---|---|
+| **LightGBM** | **0.690** | **0.688** | 0.669 | 0.673 |
+| XGBoost | 0.686 | 0.685 | – | – |
+| HistGradientBoosting (tuned for AUC) | 0.683 | 0.687 | – | – |
+| HistGradientBoosting (tuned for balanced accuracy) | 0.684 | 0.681 | 0.673 | – |
+| CatBoost | 0.683 | 0.682 | 0.660 | – |
+| Random Forest | 0.681 | 0.684 | – | – |
+| Extra Trees | 0.679 | 0.681 | 0.662 | – |
+| Logistic regression | 0.682 | 0.680 | – | – |
+| best ensemble (Optuna weights) | 0.692 | 0.692 | – | – |
 
-**Current pipeline: v6 LightGBM** (`submission_v6_lgbm.csv`, Kaggle 0.679); the code in this repository reproduces it byte for byte.
-The CV of v6 is not higher than v4 — the daily grid helps on the test set only (see 02e §5).
+Uploaded ensembles from the first run of 03 (slightly different weights): LightGBM + logistic regression 0.672,
+5 models 0.667 — both below the best single models.
+
+Class weights of LightGBM (03 §6), CV BA / Kaggle:
+
+| | balanced | √ |
+|---|---|---|
+| 5-day cutoffs | 0.690 / 0.669 (v4) | 0.688 / – |
+| daily cutoffs | 0.688 / 0.673 | 0.688 / **0.679** (v6, final) |
+
+**Current pipeline: LightGBM, daily cutoffs, √ class weights** (= v6, Kaggle 0.679). `04_submission` reproduces
+`submission_v6_lgbm.csv` byte for byte (and `submission_v4_lgbm.csv` with `GRID = "5day"`, `CLASS_WEIGHT = "balanced"`).
+The CV of v6 is not higher than v4 — daily cutoffs and √ weights help on the test set only (see 02e §5).
+
+Feature ablations: `results/02b_features_batch0/`, `results/02c_features_batch1/`, `results/02d_features_hazard/`.
 
 ## Feature table contract
 

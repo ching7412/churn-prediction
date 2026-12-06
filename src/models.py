@@ -1,5 +1,7 @@
 """Model factory: every model is created and fitted the same way everywhere (03, 04, 05)."""
 
+import json
+
 import numpy as np
 import pandas as pd
 from lightgbm import LGBMClassifier
@@ -19,8 +21,28 @@ from src import config
 from src.config import RANDOM_STATE
 
 MODEL_NAMES = ["logreg", "lgbm", "xgb", "rf", "et", "catboost", "hgb", "ada"]
-# rf / et / catboost / hgb / ada were added for the model experiments in 04b. They use balanced class weights;
-# only lgbm / xgb follow config.CLASS_WEIGHT.
+# Only lgbm / xgb take the class_weight argument of fit_model; the other models use balanced class weights.
+
+# Models compared in 03_models: label -> (name for make_model, key in config.TUNED_PARAMS or None = defaults).
+# HistGradientBoosting appears twice: tuned for mean CV AUC and tuned for mean CV balanced accuracy.
+# AdaBoost is left out (too slow to tune, see 03_models §4).
+MODELS = {
+    "logreg": ("logreg", None),
+    "lgbm": ("lgbm", "lgbm"),
+    "xgb": ("xgb", "xgb"),
+    "rf": ("rf", "rf"),
+    "et": ("et", "et"),
+    "catboost": ("catboost", "catboost"),
+    "hgb_auc": ("hgb", "hgb_auc"),
+    "hgb_ba": ("hgb", "hgb_ba"),
+}
+
+
+def model_spec(label: str) -> tuple[str, dict | None]:
+    """(name, params) of a model label in MODELS, with the tuned parameters from config.TUNED_PARAMS."""
+    name, key = MODELS[label]
+    params = json.loads(config.TUNED_PARAMS.read_text())[key] if key else None
+    return name, params
 
 
 class LogCounts(BaseEstimator, TransformerMixin):
@@ -85,18 +107,21 @@ def make_model(name: str, params: dict | None = None):
     raise ValueError(f"unknown model {name!r}")
 
 
-def positive_weight(y: pd.Series) -> float:
-    """Weight of a churner relative to a non-churner for the tree models (config.CLASS_WEIGHT)."""
+def positive_weight(y: pd.Series, class_weight: str) -> float:
+    """Weight of a churner relative to a non-churner: "balanced" = n_stay / n_churn, "sqrt" = its square root."""
     ratio = (y == 0).sum() / max((y == 1).sum(), 1)
-    return float(np.sqrt(ratio)) if config.CLASS_WEIGHT == "sqrt" else float(ratio)
+    assert class_weight in ("balanced", "sqrt"), class_weight
+    return float(np.sqrt(ratio)) if class_weight == "sqrt" else float(ratio)
 
 
-def fit_model(name: str, params: dict | None, X: pd.DataFrame, y: pd.Series):
+def fit_model(name: str, params: dict | None, X: pd.DataFrame, y: pd.Series, class_weight: str | None = None):
+    """Fit one model. class_weight ("balanced" / "sqrt", default config.CLASS_WEIGHT) only affects lgbm and xgb."""
+    class_weight = class_weight or config.CLASS_WEIGHT
     model = make_model(name, params)
     if name == "xgb":
-        model.set_params(scale_pos_weight=positive_weight(y))
-    if name == "lgbm" and config.CLASS_WEIGHT != "balanced":
-        model.set_params(class_weight={0: 1.0, 1: positive_weight(y)})
+        model.set_params(scale_pos_weight=positive_weight(y, class_weight))
+    if name == "lgbm" and class_weight != "balanced":
+        model.set_params(class_weight={0: 1.0, 1: positive_weight(y, class_weight)})
     if name == "ada":  # AdaBoost has no class_weight: balanced sample weights instead
         n_pos = max((y == 1).sum(), 1)
         weights = np.where(y == 1, len(y) / (2 * n_pos), len(y) / (2 * max((y == 0).sum(), 1)))
@@ -105,7 +130,7 @@ def fit_model(name: str, params: dict | None, X: pd.DataFrame, y: pd.Series):
     model.fit(X, y)
     if name in ("lgbm", "xgb"):
         ratio = (y == 0).sum() / max((y == 1).sum(), 1)
-        _to_balanced_scale(model, ratio / positive_weight(y))
+        _to_balanced_scale(model, ratio / positive_weight(y, class_weight))
     return model
 
 
