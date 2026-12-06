@@ -38,9 +38,19 @@ MODELS = {
 }
 
 
+# LightGBM re-tuned on the daily grid (03 §6.1 / §6.2), one search per class weighting. Not part of the model comparison.
+RETUNED = {
+    "lgbm_daily_balanced": ("lgbm", "lgbm_daily_balanced"),
+    "lgbm_daily_sqrt": ("lgbm", "lgbm_daily_sqrt"),
+    # same, but objective = mean CV balanced accuracy and first trial = the original parameters (as for HGB in §4)
+    "lgbm_daily_ba_balanced": ("lgbm", "lgbm_daily_ba_balanced"),
+    "lgbm_daily_ba_sqrt": ("lgbm", "lgbm_daily_ba_sqrt"),
+}
+
+
 def model_spec(label: str) -> tuple[str, dict | None]:
-    """(name, params) of a model label in MODELS, with the tuned parameters from config.TUNED_PARAMS."""
-    name, key = MODELS[label]
+    """(name, params) of a label in MODELS or RETUNED, with the tuned parameters from config.TUNED_PARAMS."""
+    name, key = {**MODELS, **RETUNED}[label]
     params = json.loads(config.TUNED_PARAMS.read_text())[key] if key else None
     return name, params
 
@@ -64,9 +74,10 @@ class LogCounts(BaseEstimator, TransformerMixin):
         return X
 
 
-def make_model(name: str, params: dict | None = None):
-    """Untrained model with class imbalance handled."""
+def make_model(name: str, params: dict | None = None, seed: int | None = None):
+    """Untrained model with class imbalance handled. seed: random seed (default config.RANDOM_STATE)."""
     params = params or {}
+    seed = RANDOM_STATE if seed is None else seed
     if name == "logreg":
         return make_pipeline(
             LogCounts(),
@@ -77,7 +88,7 @@ def make_model(name: str, params: dict | None = None):
         return LGBMClassifier(
             objective="binary",
             class_weight="balanced",
-            random_state=RANDOM_STATE,
+            random_state=seed,
             n_jobs=-1,
             verbose=-1,
             **params,
@@ -87,23 +98,23 @@ def make_model(name: str, params: dict | None = None):
         return XGBClassifier(
             tree_method="hist",
             eval_metric="auc",
-            random_state=RANDOM_STATE,
+            random_state=seed,
             n_jobs=-1,
             **params,
         )
     if name == "rf":
-        return RandomForestClassifier(class_weight="balanced", random_state=RANDOM_STATE, n_jobs=-1, **params)
+        return RandomForestClassifier(class_weight="balanced", random_state=seed, n_jobs=-1, **params)
     if name == "et":
-        return ExtraTreesClassifier(class_weight="balanced", random_state=RANDOM_STATE, n_jobs=-1, **params)
+        return ExtraTreesClassifier(class_weight="balanced", random_state=seed, n_jobs=-1, **params)
     if name == "catboost":
         from catboost import CatBoostClassifier  # imported here: only needed for 04b (pip install catboost)
 
-        return CatBoostClassifier(auto_class_weights="Balanced", random_seed=RANDOM_STATE, verbose=False,
+        return CatBoostClassifier(auto_class_weights="Balanced", random_seed=seed, verbose=False,
                                   allow_writing_files=False, **params)
     if name == "hgb":
-        return HistGradientBoostingClassifier(class_weight="balanced", random_state=RANDOM_STATE, **params)
+        return HistGradientBoostingClassifier(class_weight="balanced", random_state=seed, **params)
     if name == "ada":
-        return AdaBoostClassifier(random_state=RANDOM_STATE, **params)
+        return AdaBoostClassifier(random_state=seed, **params)
     raise ValueError(f"unknown model {name!r}")
 
 
@@ -114,10 +125,14 @@ def positive_weight(y: pd.Series, class_weight: str) -> float:
     return float(np.sqrt(ratio)) if class_weight == "sqrt" else float(ratio)
 
 
-def fit_model(name: str, params: dict | None, X: pd.DataFrame, y: pd.Series, class_weight: str | None = None):
-    """Fit one model. class_weight ("balanced" / "sqrt", default config.CLASS_WEIGHT) only affects lgbm and xgb."""
+def fit_model(name: str, params: dict | None, X: pd.DataFrame, y: pd.Series, class_weight: str | None = None,
+              seed: int | None = None):
+    """Fit one model. class_weight ("balanced" / "sqrt", default config.CLASS_WEIGHT) only affects lgbm and xgb.
+
+    seed: random seed of the model (default config.RANDOM_STATE); used to average several seeds (03 §6.3, 04).
+    """
     class_weight = class_weight or config.CLASS_WEIGHT
-    model = make_model(name, params)
+    model = make_model(name, params, seed)
     if name == "xgb":
         model.set_params(scale_pos_weight=positive_weight(y, class_weight))
     if name == "lgbm" and class_weight != "balanced":

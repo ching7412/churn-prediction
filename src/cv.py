@@ -16,8 +16,8 @@ from src.models import fit_model
 
 
 def time_cv(name: str, params: dict | None, data: pd.DataFrame, feature_cols: list[str],
-            class_weight: str | None = None):
-    """Run all folds (class_weight: see models.fit_model).
+            class_weight: str | None = None, seed: int | None = None):
+    """Run all folds (class_weight, seed: see models.fit_model).
 
     Returns
     -------
@@ -28,7 +28,7 @@ def time_cv(name: str, params: dict | None, data: pd.DataFrame, feature_cols: li
     for train_cutoffs, valid_cutoff in config.folds(sorted(data["cutoff"].unique())):
         tr = data[data["cutoff"].isin(train_cutoffs)]
         va = data[data["cutoff"] == valid_cutoff]
-        model = fit_model(name, params, tr[feature_cols], tr["y"], class_weight)
+        model = fit_model(name, params, tr[feature_cols], tr["y"], class_weight, seed)
         proba = model.predict_proba(va[feature_cols])[:, 1]
         rows.append(
             {
