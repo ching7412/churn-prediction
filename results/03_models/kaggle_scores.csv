@@ -20,3 +20,10 @@ daily,balanced,lgbm_daily_ba_balanced,v4,1,0.50,0.67398,submission_daily_balance
 daily,sqrt,lgbm_daily_ba_sqrt,v4,1,0.52,0.68596,submission_daily_sqrt_lgbm_daily_ba_sqrt.csv,v7 (re-tuned on daily for balanced accuracy)
 daily,sqrt,lgbm_daily_ba_sqrt,v4,5,0.52,0.68237,submission_v7_5seeds.csv,v7 averaged over 5 seeds
 daily,sqrt,lgbm_daily_ba_sqrt,v8,5,0.53,0.69209,submission_v7_5seeds_shrink.csv,"v8 = final submission (+ shrunk hazard rates, 5 seeds)"
+daily,sqrt,lgbm_daily_ba_sqrt + logreg (0.6 / 0.4),v8,5,0.52,0.69103,submission_v8_lgbm_logreg_w40.csv,"hedge = second final submission (03 §6.4)"
+daily,sqrt,lgbm_daily_ba_sqrt + logreg (0.7 / 0.3),v8,5,0.52,0.68872,submission_v8_lgbm_logreg_w30.csv,blend weight 0.3 (03 §6.4)
+daily,balanced,hgb_ba,v8,5,0.50,0.69192,submission_v8_hgb_ba_5seeds.csv,v8 features with the model comparison settings (not a row of the 03 tables)
+daily,balanced,catboost,v8,5,0.46,0.67750,submission_v8_catboost_5seeds.csv,v8 features with the model comparison settings (not a row of the 03 tables)
+daily,balanced,logreg,v8,1,0.51,0.67989,submission_v8_logreg.csv,v8 features with the model comparison settings (not a row of the 03 tables)
+daily,balanced,rf,v8,5,0.46,0.67426,submission_v8_rf_5seeds.csv,v8 features with the model comparison settings (not a row of the 03 tables)
+daily,balanced,et,v8,5,0.43,0.67344,submission_v8_et_5seeds.csv,v8 features with the model comparison settings (not a row of the 03 tables)

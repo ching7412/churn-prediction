@@ -101,6 +101,10 @@
       "rf": 0.3642291426494236,
       "lgbm": 0.2570007805221697,
       "logreg": 0.3247620951294827
+    },
+    "lgbm_daily_ba_sqrt + logreg (0.6 / 0.4)": {
+      "lgbm_daily_ba_sqrt": 0.6,
+      "logreg": 0.4
     }
   }
 }

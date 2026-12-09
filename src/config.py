@@ -68,6 +68,10 @@ FINAL_GRID = "daily"
 FINAL_FEATURES = "v8"
 FINAL_MODEL = "lgbm_daily_ba_sqrt"
 FINAL_SEEDS = 5  # seeds RANDOM_STATE, RANDOM_STATE + 1, ...
+# Second final submission (hedge, 03 §6.4): the final model's probabilities blended with logistic regression on the same
+# 49 features, so the two picks do not both rest on one family of tree models. Kaggle public 0.691.
+HEDGE_LOGREG_WEIGHT = 0.4
+HEDGE_MODEL = f"{FINAL_MODEL} + logreg ({1 - HEDGE_LOGREG_WEIGHT:.1f} / {HEDGE_LOGREG_WEIGHT:.1f})"
 
 RANDOM_STATE = 42
 RESULTS_DIR = ROOT / "results"  # small CSV/JSON outputs (committed, used in the report)
