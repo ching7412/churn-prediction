@@ -79,7 +79,8 @@ submissions/   generated CSVs (not committed)
    (~20×) to its square root (~4.5×); probabilities are converted back to the balanced scale so thresholds stay near
    0.5. Same CV, +0.007 on Kaggle.
 8. **Final model** (03 §6.2–6.3): LightGBM re-tuned on the daily grid with balanced accuracy as the Optuna objective,
-   with the 5 shrunk hazard rates (49 features), probabilities averaged over 5 random seeds.
+   with the 5 shrunk hazard rates (49 features), probabilities averaged over 5 random seeds. Second final submission
+   (hedge, 03 §6.4): the same model blended with logistic regression (0.6 / 0.4).
 9. **Threshold**: chosen on out-of-fold predictions to maximise balanced accuracy.
 
 ## Results
@@ -97,6 +98,7 @@ submissions/   generated CSVs (not committed)
 | v7 | v6, LightGBM **re-tuned for balanced accuracy** on the daily grid (03 §6.2) | 0.750 ± 0.008 | 0.692 ± 0.009 | 0.686 |
 | v7 | same, averaged over 5 seeds (03 §6.3) | 0.751 ± 0.008 | 0.690 ± 0.010 | 0.682 |
 | **v8** | v7 (5 seeds) + **shrunk hazard rates** (02f), 49 features | **0.758 ± 0.008** | **0.695 ± 0.010** | **0.692** |
+| **v8 hedge** | v8 blended with logistic regression, 0.6 / 0.4 (03 §6.4) | 0.761 ± 0.007 | 0.698 ± 0.008 | 0.691 |
 
 Model comparison (03): same 44 features, **balanced class weights** for every model; full table in
 `results/03_models/model_comparison.csv`. A Kaggle score is shown only if the uploaded file is exactly what this
@@ -132,6 +134,12 @@ The CV of v6 is not higher than v4 — daily cutoffs and √ weights help on the
 `CLASS_WEIGHT = "balanced"`). The single-seed v7 scored higher on Kaggle than its 5-seed average (0.686 vs 0.682),
 but on CV that seed was the luckiest of five (03 §6.3), so the final model averages seeds. The shrunk hazard rates are
 the only change after v4 that improved both the CV and Kaggle.
+
+**The two final submissions: v8 and the v8 hedge** (`04_submission` with `MODEL = config.HEDGE_MODEL` reproduces the
+hedge file byte for byte). Other uploads score as high on the public leaderboard (HistGradientBoosting-BA with the v8
+features: 0.692), but they are again shallow boosted trees on the same features and agree with v8 on 93% of the test
+users. The hedge adds a linear model; it has the best CV (0.698), and its public score (0.691) is within the
+leaderboard noise of v8.
 
 Feature ablations: `results/02b_features_batch0/`, `results/02c_features_batch1/`, `results/02d_features_hazard/`,
 `results/02f_features_shrink/`.

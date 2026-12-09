@@ -44,3 +44,4 @@ daily,sqrt,lgbm_daily_ba_sqrt,v4,1,re-tuned on daily (BA),0.74984,0.00776,0.6919
 daily,sqrt,lgbm_daily_ba_sqrt,v4,5,seeds / features,0.75063,0.00752,0.69018,0.00987,0.52,0.68237,lgbm_daily_ba_sqrt
 daily,sqrt,lgbm_daily_ba_sqrt,v8,1,seeds / features,0.7565,0.00894,0.69392,0.00571,0.54,,lgbm_daily_ba_sqrt
 daily,sqrt,lgbm_daily_ba_sqrt,v8,5,seeds / features,0.75769,0.00772,0.69527,0.00971,0.53,0.69209,lgbm_daily_ba_sqrt
+daily,sqrt,lgbm_daily_ba_sqrt + logreg (0.6 / 0.4),v8,5,blend with logreg,0.76062,0.00651,0.69843,0.00817,0.52,0.69103,lgbm_daily_ba_sqrt + logreg

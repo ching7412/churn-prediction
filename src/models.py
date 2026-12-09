@@ -78,12 +78,14 @@ def make_model(name: str, params: dict | None = None, seed: int | None = None):
     """Untrained model with class imbalance handled. seed: random seed (default config.RANDOM_STATE)."""
     params = params or {}
     seed = RANDOM_STATE if seed is None else seed
+
     if name == "logreg":
         return make_pipeline(
             LogCounts(),
             StandardScaler(),
             LogisticRegression(class_weight="balanced", max_iter=2000, **params),
         )
+
     if name == "lgbm":
         return LGBMClassifier(
             objective="binary",
@@ -93,6 +95,7 @@ def make_model(name: str, params: dict | None = None, seed: int | None = None):
             verbose=-1,
             **params,
         )
+
     if name == "xgb":
         # scale_pos_weight is set in fit_model from the training labels.
         return XGBClassifier(
@@ -102,19 +105,25 @@ def make_model(name: str, params: dict | None = None, seed: int | None = None):
             n_jobs=-1,
             **params,
         )
+
     if name == "rf":
         return RandomForestClassifier(class_weight="balanced", random_state=seed, n_jobs=-1, **params)
+
     if name == "et":
         return ExtraTreesClassifier(class_weight="balanced", random_state=seed, n_jobs=-1, **params)
+
     if name == "catboost":
         from catboost import CatBoostClassifier  # imported here: only needed for 04b (pip install catboost)
 
         return CatBoostClassifier(auto_class_weights="Balanced", random_seed=seed, verbose=False,
                                   allow_writing_files=False, **params)
+
     if name == "hgb":
         return HistGradientBoostingClassifier(class_weight="balanced", random_state=seed, **params)
+
     if name == "ada":
         return AdaBoostClassifier(random_state=seed, **params)
+
     raise ValueError(f"unknown model {name!r}")
 
 
@@ -133,19 +142,24 @@ def fit_model(name: str, params: dict | None, X: pd.DataFrame, y: pd.Series, cla
     """
     class_weight = class_weight or config.CLASS_WEIGHT
     model = make_model(name, params, seed)
+
     if name == "xgb":
         model.set_params(scale_pos_weight=positive_weight(y, class_weight))
+
     if name == "lgbm" and class_weight != "balanced":
         model.set_params(class_weight={0: 1.0, 1: positive_weight(y, class_weight)})
+
     if name == "ada":  # AdaBoost has no class_weight: balanced sample weights instead
         n_pos = max((y == 1).sum(), 1)
         weights = np.where(y == 1, len(y) / (2 * n_pos), len(y) / (2 * max((y == 0).sum(), 1)))
         model.fit(X, y, sample_weight=weights)
         return model
     model.fit(X, y)
+
     if name in ("lgbm", "xgb"):
         ratio = (y == 0).sum() / max((y == 1).sum(), 1)
         _to_balanced_scale(model, ratio / positive_weight(y, class_weight))
+
     return model
 
 
