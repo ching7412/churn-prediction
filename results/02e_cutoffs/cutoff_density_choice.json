@@ -1,5 +1,5 @@
 {
   "cv_choice": "every 5 days (6 cutoffs)",
   "final_choice": "every day (26 cutoffs)",
-  "reason": "higher Kaggle public score for every model tried, although the CV does not change (\u00a75)"
+  "reason": "higher Kaggle public score for LightGBM (+0.004 balanced, +0.006 sqrt weights; 3 of the 4 models uploaded on both grids), although the CV AUC is slightly lower (\u00a74, \u00a75)"
 }

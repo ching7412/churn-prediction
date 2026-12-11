@@ -27,7 +27,7 @@ DATA_START = pd.Timestamp("2018-10-01")
 # - Last one (11-10) still has a full 10-day label window before 2018-11-20.
 CUTOFFS = list(pd.date_range("2018-10-16", "2018-11-10", freq="D"))
 # Until v4 the grid was every 5 days (6 cutoffs). They are a subset of the daily ones, so the 5-day table is just a
-# filter of the daily table. Daily cutoffs do not change the CV score but scored higher on Kaggle (02e §5).
+# filter of the daily table. Daily cutoffs give a slightly lower CV score but scored higher on Kaggle for LightGBM (02e §5).
 CUTOFFS_5D = list(pd.date_range("2018-10-16", "2018-11-10", freq="5D"))
 # Training cutoff grids compared in 03 (features.load_train): which rows the models are trained on.
 CUTOFF_GRIDS = {"5day": CUTOFFS_5D, "daily": CUTOFFS}
